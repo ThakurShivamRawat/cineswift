@@ -1,0 +1,376 @@
+<USER_REQUEST>
+# CineSwift — Final Business Rule and Implementation Reconciliation
+
+## Objective
+
+The comprehensive backend audit reports 994 passing tests across 135 test classes and 139 REST endpoints.
+
+However, the report contains several apparent contradictions with the business requirements previously finalized for CineSwift.
+
+Perform a focused source-level reconciliation to determine whether:
+
+1. The implementation follows the approved business rules and the report contains inaccuracies.
+2. The implementation has regressed from previously approved requirements.
+3. Additional undocumented behaviour has been introduced.
+
+**Inspection first. Do not modify source code, database schemas, business rules or configuration during this exercise.**
+
+Project:
+
+`D:\CineSwift\application`
+
+## 1. Payment and Refund Policy
+
+Approved requirements:
+
+- Unlimited eligible Payment attempts, using a new idempotency key for each attempt.
+- Only one active Payment attempt per Booking.
+- Automatic refunds have a maximum of THREE total attempts:
+  - Attempt 1: immediate.
+  - Attempts 2 and 3: scheduled recovery.
+- After three unsuccessful automatic attempts, Refund status becomes `FAILED`.
+- Automatic recovery stops.
+- ADMIN can explicitly perform manual retries.
+- Each explicit ADMIN action performs at most one manual attempt.
+- Manual failure does not restart automatic recovery.
+- Completed refunds cannot be processed again.
+- Customer-facing PaymentResponse must not expose internal refund audit information.
+
+Inspect the actual:
+- Payment entity and RefundStatus enum.
+- PaymentRefundWorker.
+- PaymentRefundRecoveryWorker.
+- PaymentServiceImpl.
+- PaymentRepository.
+- AdminPaymentController.
+- Payment response DTOs.
+- Refund-related database columns and queries.
+- Relevant tests.
+
+Reconcile the report's claims of:
+- Five automatic attempts.
+- Exponential backoff.
+- REFUND_PENDING state.
+- `nextRetryAt`.
+- Manual refund endpoint `/api/payments/{paymentId}/refund`.
+
+Determine whether these are accurate descriptions of the actual implementation.
+
+The approved ADMIN retry endpoint is:
+
+`POST /api/admin/payments/{paymentId}/refund/retry`
+
+## 2. Booking Cancellation Policy
+
+Approved requirement:
+
+CUSTOMER may cancel an individual Booking only before the Show starts.
+
+At or after Show start, CUSTOMER cancellation is rejected.
+
+ADMIN has an individual Booking cancellation override after Show start.
+
+Manual cancellation requires a nonblank reason of maximum 100 characters.
+
+Inspect:
+- BookingServiceImpl.
+- Booking cancellation API.
+- Cancellation handlers.
+- Booking status transitions.
+- Cancellation cutoff tests.
+
+The audit report claims a two-hour cancellation cutoff.
+
+Determine whether the implementation actually enforces a two-hour cutoff or the previously approved Show-start boundary.
+
+Do not silently accept an unapproved two-hour cutoff.
+
+## 3. Payment Deadline
+
+Approved default payment deadline:
+
+600 seconds.
+
+Existing Bookings retain their previously stored deadline when reservation settings change.
+
+Exact eligibility boundary:
+
+`currentTime >= paymentDeadline` means payment is no longer eligible.
+
+Inspect:
+- ReservationSettings.
+- Booking creation.
+- Payment initiation.
+- Payment Expiration Job.
+- Related tests.
+
+The report describes a 15-minute payment deadline.
+
+Determine whether this is:
+- An actual default configuration.
+- A special test fixture.
+- A configurable value.
+- An inaccurate description.
+
+Report the effective default from the actual source configuration.
+
+## 4. Schedule Lifecycle
+
+Approved Schedule lifecycle:
+
+- DRAFT
+- ACTIVE
+- INACTIVE
+- EXPIRED
+
+Important rules:
+
+- Maintenance mode changes the Schedule to INACTIVE.
+- Cancel-all mode changes the Schedule to INACTIVE and cancels eligible Shows through existing handlers.
+- EXPIRED is terminal.
+- Expiration occurs automatically when `toDate < businessDate`.
+- Explicit reactivation applies to eligible INACTIVE schedules.
+
+Inspect ScheduleStatus, ScheduleServiceImpl, Schedule expiration workers, entities, migrations and tests.
+
+The audit report instead mentions:
+- MAINTENANCE.
+- CANCELLED.
+- ACTIVE → COMPLETED transitions.
+
+Determine whether these statuses actually exist and whether they violate the approved Schedule state machine.
+
+Do not confuse Show statuses with Schedule statuses.
+
+## 5. Redis Inventory Cache
+
+Approved policy:
+
+- Normal maximum TTL: 10 seconds.
+- TTL shortened when Hold expiration is nearer.
+- Redis is a temporary cache.
+- PostgreSQL remains authoritative.
+- Redis failure uses PostgreSQL fallback.
+- Relevant mutations invalidate cache after commit.
+- Generation tokens protect against stale cache population.
+
+Inspect:
+- InventoryCacheService.
+- InventoryCacheEvictor.
+- Redis cache properties.
+- TTL calculation.
+- Cache population.
+- Cache invalidation.
+- Tests.
+
+The audit report mentions a 30-second inventory TTL.
+
+Determine the effective normal TTL from the actual implementation and configuration.
+
+Report whether the 30-second statement is inaccurate or whether an unintended configuration change exists.
+
+## 6. Ticket Verification Endpoint
+
+Approved public endpoint:
+
+`GET /api/tickets/{ticketNumber}/verify`
+
+It remains publicly accessible without authentication and returns non-PII verification information.
+
+Approved validity:
+- Ticket ACTIVE.
+- Booking CONFIRMED.
+- Show not COMPLETED.
+- Show not CANCELLED.
+
+Inspect:
+- TicketController.
+- TicketServiceImpl.
+- SecurityConfig.
+- Verification DTO.
+- QR generation and verification tests.
+
+The audit report lists:
+
+`POST /api/tickets/verify`
+
+with Staff/ADMIN authorization.
+
+Determine whether the approved public GET endpoint still exists and works.
+
+If additional verification endpoints exist, document them separately rather than replacing the approved contract.
+
+## 7. Cloudinary Poster Endpoint Security
+
+Approved endpoint authorization:
+
+All four poster management endpoints require ADMIN:
+
+- POST `/api/movies/{movieId}/posters`
+- PUT `/api/movies/{movieId}/posters/{posterId}`
+- DELETE `/api/movies/{movieId}/posters/{posterId}`
+- GET `/api/movies/{movieId}/posters`
+
+Inspect:
+- MoviePosterController.
+- SecurityConfig.
+- Method-level authorization.
+- Integration tests.
+
+The report incorrectly lists the poster listing endpoint as Public.
+
+Determine the actual authorization behaviour.
+
+Public Movie GET endpoints must continue returning poster URLs through the normal MovieResponse.
+
+## 8. Payment Webhook and Mock-Only Payment Architecture
+
+Approved architecture:
+
+- Payments are mock-only.
+- No real external payment gateway integration.
+- Mock simulation is disabled under production profiles.
+- MockPaymentGateway refuses initialization under production profiles.
+
+Inspect `/api/payments/webhook` and related services.
+
+Determine:
+- Whether it is a real external gateway callback.
+- Whether it is an internal mock/testing endpoint.
+- Whether any actual external payment processing exists.
+- Its authorization and state-transition behaviour.
+
+Do not introduce a real gateway or change the mock-only design.
+
+## 9. Redis Distributed Locks
+
+Approved locking design:
+
+- Unique lock token.
+- TTL.
+- Compare-and-delete release.
+- PostgreSQL remains authoritative.
+- Redis coordinates selected scheduling and cache-population operations.
+- Redis failure must not compromise business correctness.
+
+Inspect the implementation and determine whether the audit report's description of Redlock safety and fencing tokens accurately represents the actual code.
+
+Do not add distributed-lock infrastructure.
+
+## 10. Resource Inventory Reconciliation
+
+The audit report appears to use a different Resource 1–31 numbering scheme from the original approved CineSwift resource inventory.
+
+Recover the original inventory and establish a mapping.
+
+Produce a table containing:
+
+- Original resource number.
+- Original resource name.
+- Corresponding implementation.
+- Corresponding audit report section.
+- Whether the mapping is correct.
+
+Cloudinary Poster Storage must remain an additional capability, not silently replace or renumber the original resources.
+
+## 11. Architecture Boundary Test Description
+
+The project has a custom ArchitectureBoundaryTest that performs source/package boundary checks.
+
+Verify whether it actually uses ArchUnit.
+
+Do not describe it as ArchUnit unless the project genuinely uses the ArchUnit library.
+
+Correct reporting terminology is required even if all 29 checks pass.
+
+## 12. Endpoint Count Reconciliation
+
+Verify:
+
+- Actual number of registered HTTP routes.
+- Actual number of unique method/path combinations.
+- Actual number of controller methods.
+- Actual number of endpoints with executed integration test coverage.
+- Whether all endpoint methods in the full route inventory are represented.
+
+The report claims seven previously uncovered endpoints but lists eight. Resolve this counting discrepancy.
+
+Ensure the inventory includes the public Ticket verification endpoint and ADMIN refund retry endpoint.
+
+Do not count actuator endpoints as ordinary business resources without clearly separating them.
+
+## 13. Final Results
+
+Provide a structured report with:
+
+### A. Executive conclusion
+
+State whether the implementation matches the approved business rules.
+
+### B. Findings table
+
+| Area | Approved requirement | Actual source behaviour | Previous report statement | Classification |
+|---|---|---|---|---|
+
+Classification:
+- REPORT ERROR
+- IMPLEMENTATION REGRESSION
+- UNDOCUMENTED BEHAVIOUR
+- MATCHES APPROVED REQUIREMENT
+
+### C. Source evidence
+
+For every finding, cite exact:
+- Source file.
+- Relevant class/method.
+- Configuration property or database mapping.
+- Relevant test class and assertion.
+
+Do not rely only on test names.
+
+### D. Critical discrepancies
+
+Identify any mismatch that could affect:
+- Payment/refund financial correctness.
+- Booking cancellation.
+- Schedule lifecycle.
+- Inventory availability.
+- Ticket validity.
+- Authorization.
+- Cloudinary asset management.
+
+### E. Endpoint reconciliation
+
+Provide the complete verified route count and corrected role matrix for the disputed routes.
+
+### F. Recommended action
+
+For each actual implementation regression, explain the smallest required correction.
+
+Do not implement corrections during this task.
+
+### G. Final status
+
+Choose one:
+
+- FULLY ALIGNED WITH APPROVED REQUIREMENTS
+- ALIGNED WITH DOCUMENTATION/REPORT ERRORS ONLY
+- PARTIALLY ALIGNED — IMPLEMENTATION REGRESSIONS FOUND
+
+## Strict restrictions
+
+- Inspection only.
+- Do not modify source code.
+- Do not modify tests.
+- Do not change database schemas.
+- Do not contact Cloudinary.
+- Do not modify PostgreSQL `cineswift`.
+- Do not modify Redis DB0, DB1 or historical RDB files.
+- Do not introduce new features.
+- Do not rerun destructive migration or cleanup operations.
+
+The purpose is to reconcile the actual implementation with previously approved requirements, not to change the project's business design.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-11-14T18:24:50+05:30.
+</ADDITIONAL_METADATA>

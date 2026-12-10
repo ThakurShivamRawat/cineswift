@@ -1,0 +1,4 @@
+org.springframework.context.ApplicationContextInitializer=\
+  com.cineswift.test.guard.TestDatabaseSafetyEnvironmentInitializer,\
+  com.cineswift.test.guard.TestRedisSafetyEnvironmentInitializer
+

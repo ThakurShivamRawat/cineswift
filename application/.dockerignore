@@ -1,0 +1,51 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.local.txt
+admin_credentials.local.txt
+
+# Build and binary artifacts
+target/
+build/
+*.class
+*.jar
+!mvnw
+!.mvn/**
+*.tar
+
+# IDE and Editor directories
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+.apt_generated/
+.sts4-cache/
+
+# Local database dumps and logs
+dump.rdb
+*.rdb
+redis_data/
+postgres_data/
+*.log
+pg_log.txt
+baseline_*.json
+snapshot.json
+
+# Documentation and non-code files
+*.md
+*.docx
+*.tsv
+*.txt
+frontend-integration-docs/
+frontend-integration-docs.7z

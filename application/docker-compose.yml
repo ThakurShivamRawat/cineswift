@@ -1,0 +1,159 @@
+# ==============================================================================
+# CineSwift Local Development Docker Compose Configuration
+#
+# Services:
+#   1. postgres: Isolated PostgreSQL 17 Alpine database ('cineswift_docker')
+#   2. redis:    Redis 7.4 Alpine in-memory cache & ephemeral lock store (no stale persistence)
+#   3. backend:  CineSwift Spring Boot application (Java 25)
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # PostgreSQL Service (Authoritative Datastore)
+  # Isolated database named 'cineswift_docker' (strictly separated from dev/test)
+  # Bound strictly to 127.0.0.1 (localhost) to prevent external network exposure
+  # ----------------------------------------------------------------------------
+  postgres:
+    image: postgres:17-alpine
+    container_name: cineswift-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-cineswift_docker}
+      POSTGRES_USER: ${DB_USERNAME:-cineswift}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be configured in your local .env file}
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-cineswift} -d ${DB_NAME:-cineswift_docker}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - cineswift_network
+
+  # ----------------------------------------------------------------------------
+  # Redis Service (Non-Authoritative In-Memory Cache & Lock Store)
+  # Persistence is disabled (--save "" --appendonly no) so container restarts
+  # cannot restore stale distributed locks or outdated inventory caches.
+  # Bound strictly to 127.0.0.1 (localhost).
+  # ----------------------------------------------------------------------------
+  redis:
+    image: redis:7.4-alpine
+    container_name: cineswift-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    command: >
+      sh -c "
+        if [ -n \"$$REDIS_PASSWORD\" ]; then
+          redis-server --requirepass \"$$REDIS_PASSWORD\" --save \"\" --appendonly no --loglevel warning
+        else
+          redis-server --save \"\" --appendonly no --loglevel warning
+        fi
+      "
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
+    healthcheck:
+      test: >
+        sh -c "
+          if [ -n \"$$REDIS_PASSWORD\" ]; then
+            redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG
+          else
+            redis-cli ping | grep PONG
+          fi
+        "
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - cineswift_network
+
+  # ----------------------------------------------------------------------------
+  # CineSwift Backend Application Service (Spring Boot 4 / Java 25)
+  # ----------------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cineswift-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SERVER_PORT:-8080}:8080"
+    environment:
+      # Spring Profile & Server
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
+      SERVER_PORT: ${SERVER_PORT:-8080}
+
+      # Database Connection (Physical container host & isolated cineswift_docker)
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-cineswift_docker}
+      DB_USERNAME: ${DB_USERNAME:-cineswift}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be configured in your local .env file}
+
+      # Redis Connection
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DATABASE: ${REDIS_DATABASE:-0}
+      HOLD_TTL_SECONDS: ${HOLD_TTL_SECONDS:-600}
+
+      # Security & JWT (Must be provided via .env, no fallback)
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be configured in your local .env file}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-86400}
+      JWT_ISSUER: ${JWT_ISSUER:-cineswift}
+
+      # Bootstrap Admin Account (Must be provided via .env, no fallback)
+      CINESWIFT_ADMIN_EMAIL: ${CINESWIFT_ADMIN_EMAIL:-admin@cineswift.com}
+      CINESWIFT_ADMIN_PASSWORD: ${CINESWIFT_ADMIN_PASSWORD:?CINESWIFT_ADMIN_PASSWORD must be configured in your local .env file}
+
+      # CORS for Local Frontend Development
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:5173,http://localhost:5174,http://localhost:5175}
+
+      # Application Features & Schedulers
+      CINESWIFT_DEMO_USERS_ENABLED: ${CINESWIFT_DEMO_USERS_ENABLED:-true}
+      CINESWIFT_SCHEDULING_ENABLED: ${CINESWIFT_SCHEDULING_ENABLED:-true}
+
+      # Timezone & External Integrations
+      CINESWIFT_BUSINESS_TIMEZONE: ${CINESWIFT_BUSINESS_TIMEZONE:-Asia/Kolkata}
+      CINESWIFT_CLOCK_FIXED_INSTANT: ${CINESWIFT_CLOCK_FIXED_INSTANT:-}
+      CINESWIFT_POSTER_CLOUDINARY_ENABLED: ${CINESWIFT_POSTER_CLOUDINARY_ENABLED:-false}
+      CINESWIFT_POSTER_CLOUDINARY_CLOUD_NAME: ${CINESWIFT_POSTER_CLOUDINARY_CLOUD_NAME:-}
+      CINESWIFT_POSTER_CLOUDINARY_API_KEY: ${CINESWIFT_POSTER_CLOUDINARY_API_KEY:-}
+      CINESWIFT_POSTER_CLOUDINARY_API_SECRET: ${CINESWIFT_POSTER_CLOUDINARY_API_SECRET:-}
+      CINESWIFT_POSTER_ALLOWED_HOSTS: ${CINESWIFT_POSTER_ALLOWED_HOSTS:-}
+      CINESWIFT_YOUTUBE_API_KEY: ${CINESWIFT_YOUTUBE_API_KEY:-}
+      CINESWIFT_YOUTUBE_API_URL: ${CINESWIFT_YOUTUBE_API_URL:-https://www.googleapis.com/youtube/v3}
+      CINESWIFT_YOUTUBE_VALIDATION_CRON: ${CINESWIFT_YOUTUBE_VALIDATION_CRON:-0 0 3 * * *}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - cineswift_network
+
+# ------------------------------------------------------------------------------
+# Isolated Internal Network
+# ------------------------------------------------------------------------------
+networks:
+  cineswift_network:
+    name: cineswift_network
+    driver: bridge
+
+# ------------------------------------------------------------------------------
+# Persistent Named Volumes (Authoritative Database Only)
+# ------------------------------------------------------------------------------
+volumes:
+  postgres_data:
+    name: cineswift_postgres_data
