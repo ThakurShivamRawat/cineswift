@@ -1,0 +1,36 @@
+info:
+  name: 50 - Tickets - Cancel Show Two Cascades Ticket Cancellation (200)
+  type: http
+  seq: 50
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows/{{show2Id}}/cancel"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "cancellationReason": "Technical issue"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().showStatus).to.equal("CANCELLED");
+        });

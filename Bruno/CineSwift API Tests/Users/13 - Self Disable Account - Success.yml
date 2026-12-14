@@ -1,0 +1,37 @@
+info:
+  name: 13 - Self Disable Account - Success
+  type: http
+  seq: 13
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/users/me"
+  auth:
+    type: bearer
+    token: "{{profileAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("marks accountStatus as DISABLED", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.userId).to.equal(bru.getVar("profileUserId"));
+          expect(body.accountStatus).to.equal("DISABLED");
+        });
+
+docs: |
+  Self-disables the authenticated customer account via DELETE /api/users/me,
+  preserving the record and incrementing authVersion.

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import AdminAuthGateway from './components/AdminAuthGateway';
 import AdminNavbar from './components/AdminNavbar';
 import AdminSidebar from './components/AdminSidebar';
@@ -35,9 +35,9 @@ export function App() {
     return unsub;
   }, []);
 
-  const triggerToast = (toastConfig) => {
+  const triggerToast = useCallback((toastConfig) => {
     setToast(toastConfig);
-  };
+  }, []);
 
   const handleLoginSuccess = (adminSession) => {
     setCurrentAdmin(adminSession);

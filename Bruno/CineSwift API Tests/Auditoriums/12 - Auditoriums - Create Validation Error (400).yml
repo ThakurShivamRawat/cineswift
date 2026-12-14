@@ -1,0 +1,41 @@
+info:
+  name: 12 - Auditoriums - Create Validation Error (400)
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}/auditoriums"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "auditoriumName": "   ",
+        "rows": 0,
+        "columns": 12
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 400 Bad Request", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("error code is VALIDATION_ERROR", function () {
+          expect(res.getBody().code).to.equal("VALIDATION_ERROR");
+        });

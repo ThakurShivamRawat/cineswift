@@ -1,0 +1,40 @@
+info:
+  name: 43 - Delete User - Login Blocked After Soft Delete (401)
+  type: http
+  seq: 43
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{nonAdminEmail}}",
+        "password": "{{nonAdminPassword}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("blocks login for soft-deleted user with AUTH_INVALID_CREDENTIALS", function () {
+          expect(res.getBody().code).to.equal("AUTH_INVALID_CREDENTIALS");
+        });
+
+docs: |
+  Confirms a soft-deleted account cannot log back in.

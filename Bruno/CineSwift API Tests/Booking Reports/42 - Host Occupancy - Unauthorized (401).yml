@@ -1,0 +1,23 @@
+info:
+  name: 42 - Host Occupancy - Unauthorized (401)
+  type: http
+  seq: 42
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/host/shows/{{show1Id}}/occupancy"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });

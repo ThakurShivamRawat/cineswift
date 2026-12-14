@@ -1,0 +1,19 @@
+info:
+  name: Auditoriums
+  type: folder
+  seq: 10
+
+docs: |
+  Phase 3 Auditorium Slice:
+  - POST /api/theatres/:theatreId/auditoriums
+  - GET /api/theatres/:theatreId/auditoriums
+  - GET /api/auditoriums/:auditoriumId
+  - PUT /api/auditoriums/:auditoriumId
+  - POST /api/auditoriums/:auditoriumId/deactivate
+  - POST /api/auditoriums/:auditoriumId/reactivate
+  - DELETE /api/auditoriums/:auditoriumId
+  - POST /api/auditoriums/:auditoriumId/restore
+  - Theatre -> Auditorium deactivation cascade
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

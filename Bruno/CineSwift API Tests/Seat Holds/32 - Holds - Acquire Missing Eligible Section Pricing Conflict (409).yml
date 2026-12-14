@@ -1,0 +1,36 @@
+info:
+  name: 32 - Holds - Acquire Missing Eligible Section Pricing Conflict (409)
+  type: http
+  seq: 32
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows/{{showId}}/holds"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seatIds": [{{seat1Id}}]
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict when an eligible section lacks pricing", function () {
+          expect(res.getStatus()).to.equal(409);
+          expect(res.getBody().code).to.equal("CONFLICT");
+        });

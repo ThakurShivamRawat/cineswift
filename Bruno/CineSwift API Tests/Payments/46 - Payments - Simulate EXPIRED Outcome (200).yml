@@ -1,0 +1,36 @@
+info:
+  name: 46 - Payments - Simulate EXPIRED Outcome (200)
+  type: http
+  seq: 46
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payments/{{payment2Id}}/simulate"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "outcome": "EXPIRED"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with EXPIRED status", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().status).to.equal("EXPIRED");
+        });

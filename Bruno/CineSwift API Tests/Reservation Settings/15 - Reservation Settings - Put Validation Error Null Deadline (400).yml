@@ -1,0 +1,36 @@
+info:
+  name: 15 - Reservation Settings - Put Validation Error Null Deadline (400)
+  type: http
+  seq: 15
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/admin/reservation-settings"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "holdDurationSeconds": 300,
+        "paymentDeadlineSeconds": null
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 400 Bad Request", function () {
+          expect(res.getStatus()).to.equal(400);
+        });

@@ -1,0 +1,63 @@
+info:
+  name: 01 - Register Customer - Success
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/users/register/customer"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Bruno Test Customer",
+        "dob": "1996-05-15",
+        "email": "{{customerEmail}}",
+        "password": "{{customerPassword}}",
+        "phoneNumber": "+15550100001"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+        const ephemeralEmail = "bruno_customer_" + suffix + "@example.com";
+        const ephemeralPassword = "Cust!" + Math.random().toString(36).slice(2, 10) + "9A";
+        bru.setVar("customerEmail", ephemeralEmail);
+        bru.setVar("customerPassword", ephemeralPassword);
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.userId !== undefined) {
+          bru.setVar("customerUserId", body.userId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns created CUSTOMER user profile", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.userId).to.be.a("number");
+          expect(body.fullName).to.equal("Bruno Test Customer");
+          expect(body.email).to.equal(bru.getVar("customerEmail").toLowerCase());
+          expect(body.role).to.equal("CUSTOMER");
+          expect(body.accountStatus).to.equal("ACTIVE");
+        });
+
+docs: |
+  Registers a new active CUSTOMER account via POST /api/users/register/customer.
+  Generates ephemeral email and password at runtime.

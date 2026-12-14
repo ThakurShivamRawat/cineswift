@@ -1,0 +1,40 @@
+info:
+  name: 49 - Payments - Initiate After Booking Confirmed Conflict (409)
+  type: http
+  seq: 49
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payments"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Idempotency-Key
+      value: "{{idemKeyConfirmed}}"
+  body:
+    type: json
+    data: |-
+      {
+        "bookingId": {{booking1Id}}
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        bru.setVar("idemKeyConfirmed", "idem_conf_" + Date.now().toString(36));
+    - type: tests
+      code: |
+        test("status code is 409 Conflict for confirmed booking", function () {
+          expect(res.getStatus()).to.equal(409);
+        });

@@ -1,0 +1,30 @@
+info:
+  name: 20 - Releases - Delete Linked Language Blocked (409)
+  type: http
+  seq: 20
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/languages/{{activeLangId}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("returns CONFLICT code", function () {
+          expect(res.getBody().code).to.equal("CONFLICT");
+        });

@@ -1,0 +1,58 @@
+info:
+  name: 35 - Shows - Create Via Root Host Success (201)
+  type: http
+  seq: 35
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "scheduleId": {{scheduleId}},
+        "movieId": {{movieId}},
+        "movieReleaseId": {{releaseId}},
+        "auditoriumId": {{audId1}},
+        "projectionId": {{projId}},
+        "showDate": "{{showDate1}}",
+        "showStartTime": "10:00:00"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.showId !== undefined) {
+          bru.setVar("show1Id", body.showId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns SCHEDULED ShowResponse with computed endTime", function () {
+          const body = res.getBody();
+          expect(body.showId).to.be.a("number");
+          expect(body.scheduleId).to.equal(Number(bru.getVar("scheduleId")));
+          expect(body.auditoriumId).to.equal(Number(bru.getVar("audId1")));
+          expect(body.showStatus).to.equal("SCHEDULED");
+          expect(body.showStartTime).to.equal("10:00:00");
+          expect(body.cancellationReason).to.be.null;
+          expect(body.createdAt).to.be.a("string").and.not.be.empty;
+        });

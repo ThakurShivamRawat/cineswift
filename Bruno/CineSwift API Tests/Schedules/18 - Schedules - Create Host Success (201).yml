@@ -1,0 +1,52 @@
+info:
+  name: 18 - Schedules - Create Host Success (201)
+  type: http
+  seq: 18
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/schedules"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "theatreId": {{theatreId}},
+        "fromDate": "{{schedFromDate}}",
+        "toDate": "{{schedToDate}}",
+        "bookingStartDate": "{{schedBookingStart}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.scheduleId !== undefined) {
+          bru.setVar("scheduleId", body.scheduleId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns DRAFT ScheduleResponse with empty movieReleases", function () {
+          const body = res.getBody();
+          expect(body.scheduleId).to.be.a("number");
+          expect(body.theatreId).to.equal(Number(bru.getVar("theatreId")));
+          expect(body.scheduleStatus).to.equal("DRAFT");
+          expect(body.movieReleases).to.be.an("array").that.is.empty;
+        });

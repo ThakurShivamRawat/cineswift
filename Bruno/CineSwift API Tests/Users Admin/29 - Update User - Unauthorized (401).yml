@@ -1,0 +1,41 @@
+info:
+  name: 29 - Update User - Unauthorized (401)
+  type: http
+  seq: 29
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/users/{{nonAdminUserId}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Unauth Edit",
+        "dob": "1995-01-01",
+        "email": "{{nonAdminEmail}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("returns AUTH_UNAUTHORIZED error payload", function () {
+          expect(res.getBody().code).to.equal("AUTH_UNAUTHORIZED");
+        });
+
+docs: |
+  Expects 401 Unauthorized when calling PUT /api/users/:userId without a Bearer token.

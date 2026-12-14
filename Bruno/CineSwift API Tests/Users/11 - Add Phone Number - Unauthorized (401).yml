@@ -1,0 +1,41 @@
+info:
+  name: 11 - Add Phone Number - Unauthorized (401)
+  type: http
+  seq: 11
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/users/me/phone-number"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "phoneNumber": "+15550107777"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("returns AUTH_UNAUTHORIZED error payload", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.code).to.equal("AUTH_UNAUTHORIZED");
+        });
+
+docs: |
+  Expects 401 Unauthorized when calling PATCH /api/users/me/phone-number without a Bearer token.

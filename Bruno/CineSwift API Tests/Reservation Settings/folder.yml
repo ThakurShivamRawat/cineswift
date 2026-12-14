@@ -1,0 +1,7 @@
+info:
+  name: Reservation Settings
+  type: folder
+  seq: 20
+
+request:
+  auth: inherit

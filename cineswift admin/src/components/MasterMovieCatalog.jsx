@@ -18,7 +18,8 @@ import {
   ChevronRight,
   RefreshCw,
   Power,
-  Edit3
+  Edit3,
+  Trash2
 } from 'lucide-react';
 import { movieApi, metadataApi } from '../services/api';
 
@@ -68,9 +69,22 @@ export const MasterMovieCatalog = ({ triggerToast }) => {
 
   // Poster Management Modal State
   const [posterTargetMovie, setPosterTargetMovie] = useState(null);
+  const [posterRecords, setPosterRecords] = useState([]);
   const [isUploadingPoster, setIsUploadingPoster] = useState(false);
   const [posterError, setPosterError] = useState('');
   const [dragActive, setDragActive] = useState(false);
+
+  const openPosterModal = async (movie) => {
+    setPosterTargetMovie(movie);
+    setPosterError('');
+    setPosterRecords([]);
+    try {
+      const list = await movieApi.getPosters(movie.movieId);
+      setPosterRecords(Array.isArray(list) ? list : []);
+    } catch {
+      setPosterRecords([]);
+    }
+  };
 
   const fetchCatalogData = useCallback(async () => {
     setIsLoading(true);
@@ -211,15 +225,15 @@ export const MasterMovieCatalog = ({ triggerToast }) => {
   const handlePosterUpload = async (file) => {
     if (!file || !posterTargetMovie) return;
 
-    const MAX_SIZE = 10 * 1024 * 1024;
+    const MAX_SIZE = 5 * 1024 * 1024;
     if (file.size > MAX_SIZE) {
-      setPosterError('File size exceeds the 10MB limit.');
+      setPosterError('File size exceeds the 5MB limit.');
       return;
     }
 
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const validTypes = ['image/jpeg', 'image/png'];
     if (!validTypes.includes(file.type)) {
-      setPosterError('Only JPEG, PNG, and WEBP formats are accepted.');
+      setPosterError('Only JPEG and PNG formats are accepted.');
       return;
     }
 
@@ -233,8 +247,9 @@ export const MasterMovieCatalog = ({ triggerToast }) => {
       if (uploaded && uploaded.posterUrl) {
         setPosterTargetMovie((prev) => ({
           ...prev,
-          posterUrls: [uploaded.posterUrl, ...(prev.posterUrls || [])]
+          posterUrls: [...(prev.posterUrls || []), uploaded.posterUrl]
         }));
+        setPosterRecords((prev) => [...prev, uploaded]);
       }
 
       if (triggerToast) {
@@ -245,24 +260,52 @@ export const MasterMovieCatalog = ({ triggerToast }) => {
         });
       }
     } catch (err) {
-      if (err.status === 503 || (err.message && err.message.toLowerCase().includes('cloudinary'))) {
-        const previewUrl = URL.createObjectURL(file);
-        setPosterTargetMovie((prev) => ({
-          ...prev,
-          posterUrls: [previewUrl, ...(prev.posterUrls || [])]
-        }));
-        if (triggerToast) {
-          triggerToast({
-            type: 'warning',
-            title: 'Poster Storage Offline',
-            message: 'Poster storage is disabled in local offline environment (Cloudinary offline). Movie catalog entry saved.'
-          });
-        }
-      } else {
-        setPosterError(err.message || 'Poster upload failed.');
-      }
+      setPosterError(err.message || 'Poster upload failed.');
+      triggerToast?.({
+        type: 'error',
+        title: 'Poster Upload Failed',
+        message: err.message || 'Could not upload poster image.'
+      });
     } finally {
       setIsUploadingPoster(false);
+    }
+  };
+
+  const handleDeletePoster = async (posterId, posterUrl) => {
+    if (!posterTargetMovie) return;
+    try {
+      await movieApi.deletePoster(posterTargetMovie.movieId, posterId);
+      setPosterRecords((prev) => prev.filter((p) => p.posterId !== posterId));
+      setPosterTargetMovie((prev) => ({
+        ...prev,
+        posterUrls: (prev.posterUrls || []).filter((u) => u !== posterUrl)
+      }));
+      await fetchCatalogData();
+      triggerToast?.({
+        type: 'info',
+        title: 'Poster Removed',
+        message: 'Poster deleted cleanly from catalog.'
+      });
+    } catch (err) {
+      setPosterError(err.message || 'Failed to delete poster.');
+    }
+  };
+
+  const handleDeleteMovie = async (movie) => {
+    try {
+      await movieApi.deleteMovie(movie.movieId);
+      triggerToast?.({
+        type: 'warning',
+        title: 'Movie Deleted',
+        message: `${movie.movieTitle} deleted from catalog.`
+      });
+      await fetchCatalogData();
+    } catch (err) {
+      triggerToast?.({
+        type: 'error',
+        title: 'Delete Failed',
+        message: err.message || 'Cannot delete movie.'
+      });
     }
   };
 
@@ -634,16 +677,25 @@ export const MasterMovieCatalog = ({ triggerToast }) => {
                     <button
                       id={`btn-upload-poster-${movie.movieId}`}
                       data-testid={`btn-upload-poster-${movie.movieId}`}
-                      onClick={() => {
-                        setPosterTargetMovie(movie);
-                        setPosterError('');
-                      }}
+                      onClick={() => openPosterModal(movie)}
                       aria-label={`Upload poster for ${movie.movieTitle}`}
                       className="px-2.5 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-xs font-medium text-purple-300 hover:text-white transition-all active:scale-95 flex items-center gap-1.5"
                     >
                       <ImageIcon className="w-3.5 h-3.5" />
                       <span>Upload Poster</span>
                     </button>
+                    {movie.movieStatus !== 'DELETED' && (
+                      <button
+                        id={`btn-delete-movie-${movie.movieId}`}
+                        data-testid={`btn-delete-movie-${movie.movieId}`}
+                        onClick={() => handleDeleteMovie(movie)}
+                        aria-label={`Delete movie ${movie.movieTitle}`}
+                        className="p-1.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 border border-white/[0.08] hover:border-rose-500/30 text-gray-400 hover:text-rose-300 transition-all active:scale-95"
+                        title="Delete movie"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -894,7 +946,7 @@ export const MasterMovieCatalog = ({ triggerToast }) => {
                 Drag and drop your poster image here
               </p>
               <p className="text-[10px] text-gray-400 mt-1 font-mono">
-                JPEG, PNG, WEBP • Max file size: 10MB
+                JPEG, PNG • Max file size: 5MB
               </p>
 
               {/* Native File Input Trigger */}
@@ -908,7 +960,7 @@ export const MasterMovieCatalog = ({ triggerToast }) => {
               <input
                 id="poster-file-input"
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/jpeg,image/png"
                 disabled={isUploadingPoster}
                 onChange={(e) => {
                   if (e.target.files && e.target.files[0]) {
@@ -935,7 +987,33 @@ export const MasterMovieCatalog = ({ triggerToast }) => {
                 </span>
               </h4>
 
-              {posterTargetMovie.posterUrls && posterTargetMovie.posterUrls.length > 0 ? (
+              {posterRecords.length > 0 ? (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-40 overflow-y-auto pr-1">
+                  {posterRecords.map((poster, index) => (
+                    <div
+                      key={poster.posterId || index}
+                      className="relative rounded-lg overflow-hidden border border-white/[0.1] aspect-[2/3] bg-[#050508] group"
+                    >
+                      <img
+                        src={poster.posterUrl}
+                        alt={`Poster thumbnail ${index + 1}`}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                        }}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Delete poster ${poster.posterId}`}
+                        onClick={() => handleDeletePoster(poster.posterId, poster.posterUrl)}
+                        className="absolute top-1.5 right-1.5 p-1 rounded bg-rose-600/80 hover:bg-rose-500 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : posterTargetMovie.posterUrls && posterTargetMovie.posterUrls.length > 0 ? (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-40 overflow-y-auto pr-1">
                   {posterTargetMovie.posterUrls.map((url, index) => (
                     <div

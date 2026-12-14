@@ -76,6 +76,7 @@ export default function SeatLayoutModal({
   selectedCity = 'Gwalior',
   isPaused = false,
   onBackToShowtimes,
+  onRequireAuth,
   onShowToast,
   onProceedToCheckout,
 }) {
@@ -384,6 +385,14 @@ export default function SeatLayoutModal({
 
   const handleProceedClick = async () => {
     if (selectedSeatObjects.length === 0 || isHoldingSeats) return;
+    if (!api.getToken()) {
+      if (onRequireAuth) {
+        onRequireAuth();
+      } else if (onShowToast) {
+        onShowToast('Please sign in to hold seats and continue checkout', 'info');
+      }
+      return;
+    }
     setIsHoldingSeats(true);
 
     try {

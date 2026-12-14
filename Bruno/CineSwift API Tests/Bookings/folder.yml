@@ -1,0 +1,15 @@
+info:
+  name: Bookings
+  type: folder
+  seq: 17
+
+docs: |
+  Phase 5 Core Bookings Slice (/api/shows/:showId/bookings & /api/bookings):
+  - POST /api/shows/:showId/bookings (hold conversion, idempotency, inventory BOOKED)
+  - GET /api/bookings/my (array vs PageResponse, status & timeline filters)
+  - GET /api/bookings/:bookingId (owner + ADMIN)
+  - PUT & POST /api/bookings/:bookingId/cancel (releases inventory, marks BookingSeat CANCELLED)
+  - Hold CONVERTED status & show cancellation cascade
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

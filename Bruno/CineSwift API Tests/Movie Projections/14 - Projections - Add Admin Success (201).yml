@@ -1,0 +1,42 @@
+info:
+  name: 14 - Projections - Add Admin Success (201)
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/movies/{{movieId}}/projections"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "projectionId": {{activeProjId}}
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns linked ProjectionResponse", function () {
+          const body = res.getBody();
+          expect(body.projectionId).to.equal(Number(bru.getVar("activeProjId")));
+          expect(body.projectionName).to.equal(bru.getVar("activeProjName"));
+          expect(body.projectionStatus).to.equal("ACTIVE");
+        });

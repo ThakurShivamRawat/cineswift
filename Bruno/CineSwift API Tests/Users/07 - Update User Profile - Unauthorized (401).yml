@@ -1,0 +1,41 @@
+info:
+  name: 07 - Update User Profile - Unauthorized (401)
+  type: http
+  seq: 7
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/users/me"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Unauthenticated Update"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("returns AUTH_UNAUTHORIZED error payload", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.code).to.equal("AUTH_UNAUTHORIZED");
+        });
+
+docs: |
+  Expects 401 Unauthorized when calling PATCH /api/users/me without a Bearer token.

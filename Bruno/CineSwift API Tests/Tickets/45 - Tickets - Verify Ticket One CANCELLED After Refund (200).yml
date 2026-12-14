@@ -1,0 +1,26 @@
+info:
+  name: 45 - Tickets - Verify Ticket One CANCELLED After Refund (200)
+  type: http
+  seq: 45
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/tickets/{{ticket1Number}}/verify"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with valid false and CANCELLED status", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.valid).to.equal(false);
+          expect(body.ticketStatus).to.equal("CANCELLED");
+        });

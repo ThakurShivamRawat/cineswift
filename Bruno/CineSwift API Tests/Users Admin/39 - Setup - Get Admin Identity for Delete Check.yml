@@ -1,0 +1,41 @@
+info:
+  name: 39 - Setup - Get Admin Identity for Delete Check
+  type: http
+  seq: 39
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/me"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 200 && body && body.userId !== undefined) {
+          bru.setVar("adminUserId", body.userId);
+        }
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("identifies signed-in ADMIN userId", function () {
+          const body = res.getBody();
+          expect(body.userId).to.be.a("number");
+          expect(body.role).to.equal("ADMIN");
+        });
+
+docs: |
+  Fetches the current ADMIN userId via GET /api/auth/me for admin-protection check in step 40.

@@ -1,0 +1,30 @@
+info:
+  name: 19 - Releases - Movies List Filtered By Language And Certificate (200)
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/movies?languageId={{activeLangId}}&certificateId={{activeCertId}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("filters GET /api/movies via active release linkage", function () {
+          const body = res.getBody();
+          expect(body.totalElements).to.be.at.least(1);
+          const match = body.content.find((m) => m.movieId === Number(bru.getVar("movieId")));
+          expect(match).to.be.an("object");
+        });

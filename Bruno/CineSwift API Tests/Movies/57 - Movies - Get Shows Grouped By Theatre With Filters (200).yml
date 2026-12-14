@@ -1,0 +1,33 @@
+info:
+  name: 57 - Movies - Get Shows Grouped By Theatre With Filters (200)
+  type: http
+  seq: 57
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/movies/{{movie2Id}}/shows?city=mumbai&date={{movShowDate}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with grouped theatre shows", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.totalElements).to.equal(1);
+          expect(body.content).to.be.an("array").with.lengthOf(1);
+          expect(body.content[0].theatreId).to.equal(bru.getVar("movTheatreId"));
+          expect(body.content[0].city).to.equal("Mumbai");
+          expect(body.content[0].shows).to.be.an("array").with.lengthOf(1);
+          expect(body.content[0].shows[0].showId).to.equal(bru.getVar("movShowId"));
+          expect(body.content[0].shows[0].auditoriumName).to.equal("Screen M1");
+          expect(body.content[0].shows[0].projectionFormat).to.equal(bru.getVar("movProjName"));
+          expect(body.content[0].shows[0].showStartTime).to.equal("16:30:00");
+        });

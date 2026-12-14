@@ -594,7 +594,7 @@ export default function ShowtimeModule({
         releaseKey: initialKey,
         movieReleaseId: firstRel ? String(firstRel.movieReleaseId) : '',
         auditoriumId: firstAudi ? String(firstAudi.auditoriumId) : '',
-        projectionId: defaultProj ? String(defaultProj.projectionId) : '8',
+        projectionId: defaultProj ? String(defaultProj.projectionId) : '',
         showStartTime: '15:00',
       });
     }
@@ -645,7 +645,7 @@ export default function ShowtimeModule({
     if (activeSchedule.scheduleStatus === 'DRAFT') {
       try {
         await hostScheduleApi.publishSchedule(activeSchedule.scheduleId);
-        loadSchedules();
+        await loadSchedules();
       } catch (pubErr) {
         console.warn('Auto-publish schedule before show creation:', pubErr);
       }
@@ -660,7 +660,7 @@ export default function ShowtimeModule({
     const targetProjId =
       newShowForm.projectionId ||
       (movieSupportedProjections[0]?.projectionId ? String(movieSupportedProjections[0].projectionId) : null) ||
-      (projections[0]?.projectionId ? String(projections[0].projectionId) : '8');
+      (projections[0]?.projectionId ? String(projections[0].projectionId) : '');
 
     try {
       const created = await hostScheduleApi.createShow({

@@ -1,0 +1,30 @@
+info:
+  name: 13 - Genres - Get Inactive Admin Visible (200)
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/genres/{{genreId}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK for admin", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns INACTIVE genreStatus", function () {
+          expect(res.getBody().genreStatus).to.equal("INACTIVE");
+        });

@@ -1,0 +1,30 @@
+info:
+  name: 37 - Seats - Restore Admin Success (200)
+  type: http
+  seq: 37
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/seats/{{seat2Id}}/restore"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("restores seat2 to ACTIVE", function () {
+          expect(res.getBody().seatStatus).to.equal("ACTIVE");
+        });

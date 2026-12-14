@@ -1,0 +1,26 @@
+info:
+  name: 28 - Theatres - Soft Delete Host2 Success (204)
+  type: http
+  seq: 28
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}"
+  auth:
+    type: bearer
+    token: "{{host2AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 204 No Content", function () {
+          expect(res.getStatus()).to.equal(204);
+        });

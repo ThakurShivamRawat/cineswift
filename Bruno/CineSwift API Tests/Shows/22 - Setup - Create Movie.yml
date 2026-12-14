@@ -1,0 +1,45 @@
+info:
+  name: 22 - Setup - Create Movie
+  type: http
+  seq: 22
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/movies"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "movieTitle": "{{showMovieTitle}}",
+        "movieDescription": "Bruno show test film",
+        "posterUrls": [],
+        "trailerUrls": [],
+        "genreIds": [{{genreId}}]
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.movieId !== undefined) {
+          bru.setVar("movieId", body.movieId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

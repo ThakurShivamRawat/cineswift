@@ -1,0 +1,30 @@
+info:
+  name: 25 - Projections - Remove Unlinked Not Found (404)
+  type: http
+  seq: 25
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/movies/{{movieId}}/projections/{{activeProjId}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 404 Not Found", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("returns RESOURCE_NOT_FOUND code", function () {
+          expect(res.getBody().code).to.equal("RESOURCE_NOT_FOUND");
+        });

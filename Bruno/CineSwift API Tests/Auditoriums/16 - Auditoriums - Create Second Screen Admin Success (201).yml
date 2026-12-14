@@ -1,0 +1,50 @@
+info:
+  name: 16 - Auditoriums - Create Second Screen Admin Success (201)
+  type: http
+  seq: 16
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}/auditoriums"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "auditoriumName": "{{aud2Name}}",
+        "rows": 12,
+        "columns": 18
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.auditoriumId !== undefined) {
+          bru.setVar("aud2Id", body.auditoriumId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns active second AuditoriumResponse", function () {
+          const body = res.getBody();
+          expect(body.auditoriumId).to.be.a("number");
+          expect(body.auditoriumName).to.equal(bru.getVar("aud2Name"));
+          expect(body.auditoriumStatus).to.equal("ACTIVE");
+        });

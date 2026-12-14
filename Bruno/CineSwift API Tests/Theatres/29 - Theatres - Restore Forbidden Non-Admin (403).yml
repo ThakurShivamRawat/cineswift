@@ -1,0 +1,30 @@
+info:
+  name: 29 - Theatres - Restore Forbidden Non-Admin (403)
+  type: http
+  seq: 29
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}/restore"
+  auth:
+    type: bearer
+    token: "{{host2AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+        });
+
+        test("error code is ACCESS_DENIED", function () {
+          expect(res.getBody().code).to.equal("ACCESS_DENIED");
+        });

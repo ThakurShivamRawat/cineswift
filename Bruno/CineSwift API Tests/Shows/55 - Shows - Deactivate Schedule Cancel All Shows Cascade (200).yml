@@ -1,0 +1,37 @@
+info:
+  name: 55 - Shows - Deactivate Schedule Cancel All Shows Cascade (200)
+  type: http
+  seq: 55
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/schedules/{{scheduleId}}/deactivate"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "mode": "CANCEL_ALL_SHOWS",
+        "cancellationReason": "Theatre electrical upgrade"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK and schedule is INACTIVE", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().scheduleStatus).to.equal("INACTIVE");
+        });

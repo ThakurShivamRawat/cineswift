@@ -1,0 +1,33 @@
+info:
+  name: 33 - Certificates - Admin List Includes Inactive (200)
+  type: http
+  seq: 33
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/certificates"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("includes INACTIVE certificate for ADMIN", function () {
+          const targetId = Number(bru.getVar("certificateId"));
+          const match = res.getBody().find((item) => item.certificateId === targetId);
+          expect(match).to.be.an("object");
+          expect(match.certificateStatus).to.equal("INACTIVE");
+        });

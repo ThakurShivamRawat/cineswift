@@ -1,0 +1,28 @@
+info:
+  name: 47 - Pricing - Get Inventory Reflects Configured Prices (200)
+  type: http
+  seq: 47
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/shows/{{showId}}/inventory"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK and inventory sections include configured prices", function () {
+          expect(res.getStatus()).to.equal(200);
+          const sections = res.getBody().sections;
+          const gold = sections.find((s) => s.sectionId === Number(bru.getVar("secGoldId")));
+          const silver = sections.find((s) => s.sectionId === Number(bru.getVar("secSilverId")));
+          expect(gold.price).to.equal(380);
+          expect(silver.price).to.equal(220.5);
+        });

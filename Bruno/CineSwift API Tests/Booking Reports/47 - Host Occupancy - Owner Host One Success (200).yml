@@ -1,0 +1,35 @@
+info:
+  name: 47 - Host Occupancy - Owner Host One Success (200)
+  type: http
+  seq: 47
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/host/shows/{{show1Id}}/occupancy"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with exact ShowOccupancyResponse", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.showId).to.equal(bru.getVar("show1Id"));
+          expect(body.totalSeats).to.equal(2);
+          expect(body.eligibleCapacity).to.equal(2);
+          expect(body.bookedSeats).to.equal(1);
+          expect(body.heldSeats).to.equal(0);
+          expect(body.availableSeats).to.equal(1);
+          expect(body.inactiveSeats).to.equal(0);
+          expect(body.occupancyPercentage).to.equal(50);
+        });

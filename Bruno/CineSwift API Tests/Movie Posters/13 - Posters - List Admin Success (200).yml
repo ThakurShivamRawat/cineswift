@@ -1,0 +1,32 @@
+info:
+  name: 13 - Posters - List Admin Success (200)
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/movies/{{movieId}}/posters"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns uploaded poster in ordered array", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("array").with.lengthOf(1);
+          expect(body[0].posterId).to.equal(Number(bru.getVar("posterId")));
+        });

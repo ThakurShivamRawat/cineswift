@@ -1,0 +1,51 @@
+info:
+  name: 39 - Holds - Acquire Multi-Seat Customer One Success (201)
+  type: http
+  seq: 39
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows/{{showId}}/holds"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seatIds": [{{seat4Id}}, {{seat1Id}}]
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.holdId) {
+          bru.setVar("holdId", body.holdId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created with sorted seatIds, quotes, and totalAmount", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.holdId).to.be.a("string").and.not.be.empty;
+          expect(body.showId).to.equal(Number(bru.getVar("showId")));
+          expect(body.seatIds).to.deep.equal([
+            Number(bru.getVar("seat1Id")),
+            Number(bru.getVar("seat4Id"))
+          ]);
+          expect(body.totalAmount).to.equal(570.5);
+          expect(body.quotes).to.be.an("array").with.lengthOf(2);
+          expect(body.expiresAt).to.be.a("string").and.not.be.empty;
+        });

@@ -1,0 +1,19 @@
+info:
+  name: Schedules
+  type: folder
+  seq: 13
+
+docs: |
+  Phase 4 Core Schedules Slice:
+  - POST /api/schedules
+  - GET /api/schedules & GET /api/schedules/theatre/:theatreId
+  - GET /api/schedules/:scheduleId
+  - PUT /api/schedules/:scheduleId
+  - DELETE /api/schedules/:scheduleId
+  - POST /api/schedules/:scheduleId/publish
+  - POST /api/schedules/:scheduleId/deactivate
+  - POST /api/schedules/:scheduleId/reactivate
+  - GET/POST/DELETE /api/schedules/:scheduleId/movie-releases
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

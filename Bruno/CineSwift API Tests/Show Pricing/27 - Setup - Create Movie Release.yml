@@ -1,0 +1,44 @@
+info:
+  name: 27 - Setup - Create Movie Release
+  type: http
+  seq: 27
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/movies/{{movieId}}/releases"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "languageId": {{langId}},
+        "certificateId": {{certId}},
+        "movieDuration": 120,
+        "releaseDate": "2026-12-01"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.movieReleaseId !== undefined) {
+          bru.setVar("releaseId", body.movieReleaseId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

@@ -1,0 +1,30 @@
+info:
+  name: 31 - Theatres - Suspend Host2 Cascades Deactivation (200)
+  type: http
+  seq: 31
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/users/{{host2UserId}}/suspend"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("suspends host2 account", function () {
+          expect(res.getBody().accountStatus).to.equal("SUSPENDED");
+        });

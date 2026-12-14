@@ -1,0 +1,36 @@
+info:
+  name: 51 - Holds - Cancel Show Releases Active Holds Success (200)
+  type: http
+  seq: 51
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows/{{showId}}/cancel"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "cancellationReason": "Projector lamp failure"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK even with active holds", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().showStatus).to.equal("CANCELLED");
+        });

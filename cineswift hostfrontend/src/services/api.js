@@ -185,6 +185,27 @@ export const hostAuthApi = {
   getUserProfile: async () => {
     return await request('/api/users/me', { method: 'GET' });
   },
+  updateProfile: async (data) => {
+    return await request('/api/users/me', {
+      method: 'PATCH',
+      body: data,
+    });
+  },
+  updatePhoneNumber: async (phoneNumber) => {
+    return await request('/api/users/me/phone-number', {
+      method: 'PATCH',
+      body: { phoneNumber },
+    });
+  },
+  changePassword: async ({ currentPassword, newPassword }) => {
+    return await request('/api/auth/password', {
+      method: 'PUT',
+      body: { currentPassword, newPassword },
+    });
+  },
+  deactivateAccount: async () => {
+    return await request('/api/users/me', { method: 'DELETE' });
+  },
 };
 
 /**

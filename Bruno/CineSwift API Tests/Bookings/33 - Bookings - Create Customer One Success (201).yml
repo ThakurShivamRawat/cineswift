@@ -1,0 +1,53 @@
+info:
+  name: 33 - Bookings - Create Customer One Success (201)
+  type: http
+  seq: 33
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows/{{show1Id}}/bookings"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "holdId": "{{hold1Id}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.bookingId !== undefined) {
+          bru.setVar("booking1Id", body.bookingId);
+          bru.setVar("booking1Ref", body.bookingReference);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created with PENDING_PAYMENT BookingResponse", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.bookingId).to.be.a("number");
+          expect(body.bookingReference).to.match(/^BKG-[A-Z0-9]{8}$/);
+          expect(body.holdId).to.equal(bru.getVar("hold1Id"));
+          expect(body.bookingStatus).to.equal("PENDING_PAYMENT");
+          expect(body.totalAmount).to.equal(701);
+          expect(body.paymentStatus).to.be.null;
+          expect(body.refundStatus).to.equal("NONE");
+          expect(body.canCancel).to.equal(false);
+          expect(body.seats).to.be.an("array").with.lengthOf(2);
+          expect(body.seats[0].seatLabel).to.equal("GOLD - A1");
+        });

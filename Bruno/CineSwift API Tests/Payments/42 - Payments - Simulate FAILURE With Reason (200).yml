@@ -1,0 +1,40 @@
+info:
+  name: 42 - Payments - Simulate FAILURE With Reason (200)
+  type: http
+  seq: 42
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payments/{{payment1Id}}/simulate"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "outcome": "FAILURE",
+        "reason": "  Card declined by issuer  "
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with FAILED status and trimmed reason", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.status).to.equal("FAILED");
+          expect(body.failureReason).to.equal("Card declined by issuer");
+          expect(body.appliedToBooking).to.equal(false);
+        });

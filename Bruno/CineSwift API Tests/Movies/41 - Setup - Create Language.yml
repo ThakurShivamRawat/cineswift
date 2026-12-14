@@ -1,0 +1,49 @@
+info:
+  name: 41 - Setup - Create Language
+  type: http
+  seq: 41
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/languages"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "languageName": "{{movLangName}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        bru.setVar("movLangName", "MovLang_" + suffix);
+        bru.setVar("movCertSymbol", "MV_" + suffix.slice(0, 6));
+        bru.setVar("movProjName", "IMAX_" + suffix.toUpperCase());
+        bru.setVar("mov2Title", "BrunoShowsMovie_" + suffix);
+        bru.setVar("movTheatreName", "BrunoMovPlex_" + suffix);
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.languageId !== undefined) {
+          bru.setVar("movLangId", body.languageId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

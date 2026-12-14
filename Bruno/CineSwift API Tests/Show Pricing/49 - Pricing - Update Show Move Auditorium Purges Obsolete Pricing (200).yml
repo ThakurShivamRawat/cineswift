@@ -1,0 +1,43 @@
+info:
+  name: 49 - Pricing - Update Show Move Auditorium Purges Obsolete Pricing (200)
+  type: http
+  seq: 49
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/shows/{{showId}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "scheduleId": {{scheduleId}},
+        "movieId": {{movieId}},
+        "movieReleaseId": {{releaseId}},
+        "auditoriumId": {{audId2}},
+        "projectionId": {{projId}},
+        "showDate": "{{priceShowDate}}",
+        "showStartTime": "16:30:00",
+        "showStatus": "SCHEDULED"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().auditoriumId).to.equal(Number(bru.getVar("audId2")));
+        });

@@ -1,24 +1,21 @@
-# Environment and local credentials
+# Environment files and local secrets
 .env
 .env.*
 !.env.example
-*credentials*.local.*
 
-# Dependencies and generated output
-node_modules/
-dist/
-target/
-*.jar
-*.class
-
-# Local tooling and logs
-.idea/
-.vscode/*
-!.vscode/settings.json
+# Dependencies, build output, and test artifacts
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/coverage/
+**/target/
+**/test-results/
+**/playwright-report/
+**/playwright/.cache/
 *.log
-coverage/
+*.local.txt
+**/admin_credentials.local.txt
 
-# OS files
-Thumbs.db
-Desktop.ini
-
+# Keep the Bruno API collection; exclude the portable Bruno desktop app and local runner output
+Bruno/*
+!Bruno/CineSwift API Tests/

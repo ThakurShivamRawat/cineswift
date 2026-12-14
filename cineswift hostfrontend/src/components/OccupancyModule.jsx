@@ -32,9 +32,10 @@ export default function OccupancyModule({
     );
   }, [activeVenuesList, selectedVenueId]);
 
-  // Shows & Inventory state
+  // Shows, Inventory & Authoritative Occupancy state
   const [shows, setShows] = useState([]);
   const [showInventories, setShowInventories] = useState({}); // { [showId]: ShowInventoryResponse }
+  const [showOccupancies, setShowOccupancies] = useState({}); // { [showId]: ShowOccupancyResponse }
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -101,21 +102,27 @@ export default function OccupancyModule({
         }
 
         const invMap = {};
+        const occMap = {};
         if (allShows.length > 0) {
-          const invPromises = allShows.map(async (sh) => {
+          const telemetryPromises = allShows.map(async (sh) => {
             try {
-              const inv = await hostOccupancyApi.getShowInventory(sh.showId);
-              if (inv) invMap[sh.showId] = inv;
+              const [invRes, occRes] = await Promise.allSettled([
+                hostOccupancyApi.getShowInventory(sh.showId),
+                hostOccupancyApi.getShowOccupancy(sh.showId),
+              ]);
+              if (invRes.status === 'fulfilled' && invRes.value) invMap[sh.showId] = invRes.value;
+              if (occRes.status === 'fulfilled' && occRes.value) occMap[sh.showId] = occRes.value;
             } catch {
-              // Ignore individual show inventory error
+              // Ignore individual show telemetry error
             }
           });
-          await Promise.all(invPromises);
+          await Promise.all(telemetryPromises);
         }
 
         if (isMounted) {
           setShows(allShows);
           setShowInventories(invMap);
+          setShowOccupancies(occMap);
           setLoading(false);
         }
       } catch {
@@ -148,18 +155,24 @@ export default function OccupancyModule({
       }
 
       const invMap = {};
+      const occMap = {};
       if (allShows.length > 0) {
-        const invPromises = allShows.map(async (sh) => {
+        const telemetryPromises = allShows.map(async (sh) => {
           try {
-            const inv = await hostOccupancyApi.getShowInventory(sh.showId);
-            if (inv) invMap[sh.showId] = inv;
+            const [invRes, occRes] = await Promise.allSettled([
+              hostOccupancyApi.getShowInventory(sh.showId),
+              hostOccupancyApi.getShowOccupancy(sh.showId),
+            ]);
+            if (invRes.status === 'fulfilled' && invRes.value) invMap[sh.showId] = invRes.value;
+            if (occRes.status === 'fulfilled' && occRes.value) occMap[sh.showId] = occRes.value;
           } catch {}
         });
-        await Promise.all(invPromises);
+        await Promise.all(telemetryPromises);
       }
 
       setShows(allShows);
       setShowInventories(invMap);
+      setShowOccupancies(occMap);
     } finally {
       setRefreshing(false);
     }
@@ -381,13 +394,20 @@ export default function OccupancyModule({
             ) : (
               shows.map((sh) => {
                 const inv = showInventories[sh.showId];
+                const occ = showOccupancies[sh.showId];
                 let available = 0;
                 let held = 0;
                 let booked = 0;
                 let maintenance = 0;
                 let totalSeats = 0;
 
-                if (inv && Array.isArray(inv.sections)) {
+                if (occ) {
+                  available = Number(occ.availableSeats) || 0;
+                  held = Number(occ.heldSeats) || 0;
+                  booked = Number(occ.bookedSeats) || 0;
+                  maintenance = Number(occ.inactiveSeats) || 0;
+                  totalSeats = Number(occ.totalSeats) || available + held + booked + maintenance;
+                } else if (inv && Array.isArray(inv.sections)) {
                   inv.sections.forEach((sec) => {
                     const seats = Array.isArray(sec.seats) ? sec.seats : [];
                     seats.forEach((st) => {
@@ -395,17 +415,19 @@ export default function OccupancyModule({
                       if (st.status === 'AVAILABLE') available++;
                       else if (st.status === 'HELD') held++;
                       else if (st.status === 'BOOKED') booked++;
-                      else if (st.status === 'BLOCKED' || st.status === 'MAINTENANCE') maintenance++;
+                      else if (st.status === 'INACTIVE' || st.status === 'BLOCKED' || st.status === 'MAINTENANCE') maintenance++;
                     });
                   });
                 }
 
-                const occupancyPct =
-                  totalSeats > 0 ? Math.min(100, Math.round((booked / totalSeats) * 100)) : 0;
+                const occupancyPct = occ && occ.occupancyPercentage !== undefined
+                  ? Math.round(Number(occ.occupancyPercentage) * 100) / 100
+                  : totalSeats > 0 ? Math.min(100, Math.round((booked / totalSeats) * 100)) : 0;
 
                 return (
                   <div
                     key={sh.showId}
+                    data-show-id={sh.showId}
                     className="p-4 rounded-2xl bg-[#0A0D14] border border-white/5 space-y-3 hover:border-teal-500/30 transition-all"
                   >
                     <div className="flex items-center justify-between">
@@ -681,7 +703,7 @@ export default function OccupancyModule({
                       {(sec.seats || []).map((st) => {
                         const isBooked = st.status === 'BOOKED';
                         const isHeld = st.status === 'HELD';
-                        const isMaint = st.status === 'BLOCKED' || st.status === 'MAINTENANCE';
+                        const isMaint = st.status === 'INACTIVE' || st.status === 'BLOCKED' || st.status === 'MAINTENANCE';
                         return (
                           <div
                             key={st.seatId}

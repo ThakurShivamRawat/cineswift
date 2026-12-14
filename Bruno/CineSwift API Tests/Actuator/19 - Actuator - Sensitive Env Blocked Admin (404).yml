@@ -1,0 +1,26 @@
+info:
+  name: 19 - Actuator - Sensitive Env Blocked Admin (404)
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: "{{baseUrl}}/actuator/env"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 404 Not Found for unexposed actuator/env", function () {
+          expect(res.getStatus()).to.equal(404);
+        });

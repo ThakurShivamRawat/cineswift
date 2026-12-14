@@ -1,0 +1,19 @@
+info:
+  name: Sections
+  type: folder
+  seq: 11
+
+docs: |
+  Phase 3 Sections Slice:
+  - POST /api/auditoriums/:auditoriumId/sections
+  - GET /api/auditoriums/:auditoriumId/sections
+  - GET /api/sections/:sectionId
+  - PUT /api/sections/:sectionId
+  - DELETE /api/sections/:sectionId (ADMIN-only)
+  - POST /api/sections/:sectionId/deactivate
+  - POST /api/sections/:sectionId/reactivate
+  - POST /api/sections/:sectionId/restore
+  - Auditorium -> Section deactivation cascade
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

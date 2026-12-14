@@ -1,0 +1,38 @@
+info:
+  name: 07 - Posters - Upload Forbidden Non-Admin (403)
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/movies/{{movieId}}/posters"
+  auth:
+    type: bearer
+    token: "{{customerAccessToken}}"
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value:
+          - "Movie Posters/fixtures/valid-poster.jpg"
+        contentType: image/jpeg
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+        });
+
+        test("returns ACCESS_DENIED code", function () {
+          expect(res.getBody().code).to.equal("ACCESS_DENIED");
+        });

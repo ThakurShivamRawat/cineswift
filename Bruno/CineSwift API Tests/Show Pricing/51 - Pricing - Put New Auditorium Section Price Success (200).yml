@@ -1,0 +1,41 @@
+info:
+  name: 51 - Pricing - Put New Auditorium Section Price Success (200)
+  type: http
+  seq: 51
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/shows/{{showId}}/pricing"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sections": [
+          { "sectionId": {{secLuxeId}}, "price": 499.99 }
+        ]
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body).to.be.an("array").with.lengthOf(1);
+          expect(body[0].sectionName).to.equal("LUXE");
+          expect(body[0].price).to.equal(499.99);
+        });

@@ -1,0 +1,31 @@
+info:
+  name: 52 - Holds - Verify Inventory Available After Show Cancel (200)
+  type: http
+  seq: 52
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/shows/{{showId}}/inventory"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK and previously held seats return to AVAILABLE", function () {
+          expect(res.getStatus()).to.equal(200);
+          const allSeats = res.getBody().sections.flatMap((s) => s.seats);
+          const s1 = allSeats.find((s) => s.seatId === Number(bru.getVar("seat1Id")));
+          const s2 = allSeats.find((s) => s.seatId === Number(bru.getVar("seat2Id")));
+          expect(s1.status).to.equal("AVAILABLE");
+          expect(s2.status).to.equal("AVAILABLE");
+        });

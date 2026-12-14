@@ -1,0 +1,47 @@
+info:
+  name: 54 - Setup - Create Show For Second Movie
+  type: http
+  seq: 54
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows"
+  auth:
+    type: bearer
+    token: "{{hostAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "scheduleId": {{movScheduleId}},
+        "movieId": {{movie2Id}},
+        "movieReleaseId": {{release2Id}},
+        "auditoriumId": {{movAudId}},
+        "projectionId": {{movProjId}},
+        "showDate": "{{movShowDate}}",
+        "showStartTime": "16:30:00"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.showId !== undefined) {
+          bru.setVar("movShowId", body.showId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

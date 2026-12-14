@@ -1,0 +1,51 @@
+info:
+  name: 05 - Update User Profile - Success
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/users/me"
+  headers:
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{profileAccessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Bruno Updated User",
+        "dob": "1993-07-22",
+        "email": "tamper_attempt@example.com",
+        "role": "ADMIN"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("updates allowed profile fields and ignores email/role tampering", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.fullName).to.equal("Bruno Updated User");
+          expect(body.dob).to.equal("1993-07-22");
+          expect(body.email).to.equal(bru.getVar("profileUserEmail").toLowerCase());
+          expect(body.role).to.equal("CUSTOMER");
+        });
+
+docs: |
+  Updates fullName and dob via PATCH /api/users/me while verifying email and role
+  cannot be tampered with. Leaves phoneNumber unset for the one-time phone tests.

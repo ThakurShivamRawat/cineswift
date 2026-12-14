@@ -1,0 +1,27 @@
+info:
+  name: 33 - Movies - Inactive Visible On Admin Get Shows (200)
+  type: http
+  seq: 33
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/movies/{{movieId}}/shows"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK for admin on inactive movie", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().content).to.be.an("array");
+        });

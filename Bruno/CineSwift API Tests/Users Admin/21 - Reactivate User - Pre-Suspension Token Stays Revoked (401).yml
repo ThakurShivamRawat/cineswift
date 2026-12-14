@@ -1,0 +1,33 @@
+info:
+  name: 21 - Reactivate User - Pre-Suspension Token Stays Revoked (401)
+  type: http
+  seq: 21
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/me"
+  auth:
+    type: bearer
+    token: "{{nonAdminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("pre-suspension JWT stays permanently revoked after reactivation", function () {
+          expect(res.getBody().code).to.equal("AUTH_UNAUTHORIZED");
+        });
+
+docs: |
+  Confirms pre-suspension JWT remains rejected with 401 even after reactivation.

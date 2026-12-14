@@ -1,0 +1,14 @@
+info:
+  name: Seat Holds
+  type: folder
+  seq: 16
+
+docs: |
+  Phase 4 Seat Holds Slice (/api/shows/:showId/holds):
+  - POST /api/shows/:showId/holds
+  - GET /api/shows/:showId/holds/:holdId
+  - DELETE /api/shows/:showId/holds/:holdId
+  - Inventory HELD/AVAILABLE reflection, pricing completeness & hold gates, show cancel hold release
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

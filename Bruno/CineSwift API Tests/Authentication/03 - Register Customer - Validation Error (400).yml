@@ -1,0 +1,45 @@
+info:
+  name: 03 - Register Customer - Validation Error (400)
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/users/register/customer"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "",
+        "email": "not-an-email",
+        "password": "short"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 400 Bad Request", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("returns VALIDATION_ERROR with validation details", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.code).to.equal("VALIDATION_ERROR");
+          expect(body.details).to.be.an("array").and.not.be.empty;
+        });
+
+docs: |
+  Expects 400 Bad Request when CreateUserRequest fails bean validation
+  (blank fullName, missing dob, invalid email, password shorter than 8 characters).

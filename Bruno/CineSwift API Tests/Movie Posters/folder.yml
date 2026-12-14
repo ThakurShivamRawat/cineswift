@@ -1,0 +1,14 @@
+info:
+  name: Movie Posters
+  type: folder
+  seq: 8
+
+docs: |
+  Phase 2b Movie Posters APIs:
+  - GET /api/movies/:movieId/posters
+  - POST /api/movies/:movieId/posters
+  - PUT /api/movies/:movieId/posters/:posterId
+  - DELETE /api/movies/:movieId/posters/:posterId
+
+  Supply `adminEmail`, `adminPassword`, and `oversizedPosterPath` at runtime via
+  CLI `--env-var` flags when running this folder against the fake/local Cloudinary adapter.

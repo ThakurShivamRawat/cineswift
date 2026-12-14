@@ -1,0 +1,40 @@
+info:
+  name: 32 - Schedules - Deactivate Maintenance Host Success (200)
+  type: http
+  seq: 32
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/schedules/{{scheduleId}}/deactivate"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "mode": "MAINTENANCE",
+        "cancellationReason": null
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("transitions schedule to INACTIVE", function () {
+          expect(res.getBody().scheduleStatus).to.equal("INACTIVE");
+        });

@@ -1,0 +1,13 @@
+info:
+  name: Movie Releases
+  type: folder
+  seq: 6
+
+docs: |
+  Phase 2b Movie Releases APIs & Metadata Dependency Links:
+  - /api/movies/:movieId/releases
+  - /api/movies?languageId=...&certificateId=...
+  - DELETE /api/languages/:id & /api/certificates/:id dependency conflict (409)
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

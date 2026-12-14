@@ -1,0 +1,19 @@
+info:
+  name: Seats
+  type: folder
+  seq: 12
+
+docs: |
+  Phase 3 Seats Slice:
+  - POST /api/sections/:sectionId/seats
+  - GET /api/sections/:sectionId/seats
+  - GET /api/seats/:seatId
+  - PUT /api/seats/:seatId
+  - DELETE /api/seats/:seatId (ADMIN-only)
+  - POST /api/seats/:seatId/deactivate
+  - POST /api/seats/:seatId/reactivate
+  - POST /api/seats/:seatId/restore
+  - Grid bounds checks, auditorium shrink guard, & Section -> Seat cascade
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

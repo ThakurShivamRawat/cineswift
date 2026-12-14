@@ -1,0 +1,64 @@
+info:
+  name: 47 - Setup - Create Theatre
+  type: http
+  seq: 47
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres"
+  auth:
+    type: bearer
+    token: "{{hostAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "theatreName": "{{movTheatreName}}",
+        "theatreLatitude": 19.076,
+        "theatreLongitude": 72.8777,
+        "state": "Maharashtra",
+        "addressLine": "101 Show Blvd",
+        "locality": "BKC",
+        "pincode": "400051",
+        "city": "Mumbai"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        function addDays(dateStr, days) {
+          const [y, m, d] = dateStr.split('-').map(Number);
+          return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+        }
+        const istToday = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+        const [y, m, d] = istToday.split('-').map(Number);
+        const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        const delta = ((5 - dow + 7) % 7) || 7;
+        const fri = addDays(istToday, delta);
+
+        bru.setVar("movSchedFrom", fri);
+        bru.setVar("movSchedTo", addDays(fri, 6));
+        bru.setVar("movBookingStart", istToday);
+        bru.setVar("movShowDate", addDays(fri, 1));
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.theatreId !== undefined) {
+          bru.setVar("movTheatreId", body.theatreId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

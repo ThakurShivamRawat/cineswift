@@ -1,0 +1,41 @@
+info:
+  name: 20 - Auditoriums - Update Duplicate Name Conflict (409)
+  type: http
+  seq: 20
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/auditoriums/{{aud1Id}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "auditoriumName": "{{aud2Name}}",
+        "rows": 10,
+        "columns": 15
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("error code is CONFLICT", function () {
+          expect(res.getBody().code).to.equal("CONFLICT");
+        });

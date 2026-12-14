@@ -1,0 +1,41 @@
+info:
+  name: 03 - Get User Profile Me - Success
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/users/me"
+  auth:
+    type: bearer
+    token: "{{profileAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns non-sensitive UserResponse for signed-in user", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.userId).to.equal(bru.getVar("profileUserId"));
+          expect(body.fullName).to.equal("Bruno Profile User");
+          expect(body.dob).to.equal("1995-03-15");
+          expect(body.email).to.equal(bru.getVar("profileUserEmail").toLowerCase());
+          expect(body.role).to.equal("CUSTOMER");
+          expect(body.accountStatus).to.equal("ACTIVE");
+          expect(body.passwordHash).to.be.undefined;
+        });
+
+docs: |
+  Fetches the signed-in user's full non-sensitive profile via GET /api/users/me.

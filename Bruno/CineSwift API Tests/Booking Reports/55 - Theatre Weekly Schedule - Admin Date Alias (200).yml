@@ -1,0 +1,27 @@
+info:
+  name: 55 - Theatre Weekly Schedule - Admin Date Alias (200)
+  type: http
+  seq: 55
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}/schedule?date={{paySchedFrom}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK for admin via date alias", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().scheduleId).to.equal(bru.getVar("scheduleId"));
+        });

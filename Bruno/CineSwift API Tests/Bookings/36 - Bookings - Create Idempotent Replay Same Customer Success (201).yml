@@ -1,0 +1,37 @@
+info:
+  name: 36 - Bookings - Create Idempotent Replay Same Customer Success (201)
+  type: http
+  seq: 36
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows/{{show1Id}}/bookings"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "holdId": "{{hold1Id}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 201 Created and returns existing booking identically", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(res.getBody().bookingId).to.equal(Number(bru.getVar("booking1Id")));
+          expect(res.getBody().bookingReference).to.equal(bru.getVar("booking1Ref"));
+        });

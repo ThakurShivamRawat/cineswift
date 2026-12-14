@@ -1,0 +1,36 @@
+info:
+  name: 31 - Setup - Cancel Booking Two
+  type: http
+  seq: 31
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/bookings/{{booking2Id}}/cancel"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "cancellationReason": "Report filter test"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().bookingStatus).to.equal("CANCELLED");
+        });

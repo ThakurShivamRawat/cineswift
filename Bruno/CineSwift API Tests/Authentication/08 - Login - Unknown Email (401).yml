@@ -1,0 +1,47 @@
+info:
+  name: 08 - Login - Unknown Email (401)
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{unknownEmail}}",
+        "password": "{{unknownPassword}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        bru.setVar("unknownEmail", "nonexistent_" + Date.now() + "@example.com");
+        bru.setVar("unknownPassword", "Dummy_" + Math.random().toString(36).slice(2, 10) + "!");
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("returns AUTH_INVALID_CREDENTIALS without enumerating account", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.code).to.equal("AUTH_INVALID_CREDENTIALS");
+        });
+
+docs: |
+  Expects 401 Unauthorized with AUTH_INVALID_CREDENTIALS when logging in with
+  an unknown email address.

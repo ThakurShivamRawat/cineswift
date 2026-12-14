@@ -1,0 +1,35 @@
+info:
+  name: 40 - Delete User - Protect Admin Account (409)
+  type: http
+  seq: 40
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/users/{{adminUserId}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("returns CONFLICT protecting administrator account", function () {
+          const body = res.getBody();
+          expect(body.code).to.equal("CONFLICT");
+          expect(body.message).to.equal("Cannot delete or disable an administrator account");
+        });
+
+docs: |
+  Expects 409 Conflict when attempting to soft-delete an ADMIN account.

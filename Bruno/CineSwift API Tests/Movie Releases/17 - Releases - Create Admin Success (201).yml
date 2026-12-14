@@ -1,0 +1,55 @@
+info:
+  name: 17 - Releases - Create Admin Success (201)
+  type: http
+  seq: 17
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/movies/{{movieId}}/releases"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "languageId": {{activeLangId}},
+        "certificateId": {{activeCertId}},
+        "movieDuration": 148,
+        "releaseDate": "2026-07-10"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.movieReleaseId !== undefined) {
+          bru.setVar("releaseId", body.movieReleaseId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns MovieReleaseResponse with per-movie numeric ID and active metadata", function () {
+          const body = res.getBody();
+          expect(body.movieId).to.equal(Number(bru.getVar("movieId")));
+          expect(body.movieReleaseId).to.equal(1);
+          expect(body.releaseStatus).to.equal("ACTIVE");
+          expect(body.movieDuration).to.equal(148);
+          expect(body.releaseDate).to.equal("2026-07-10");
+          expect(body.language.languageId).to.equal(Number(bru.getVar("activeLangId")));
+          expect(body.certificate.certificateId).to.equal(Number(bru.getVar("activeCertId")));
+        });

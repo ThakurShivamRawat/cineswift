@@ -1,0 +1,26 @@
+info:
+  name: 40 - Tickets - Download PDF Forbidden Non-Owner (403)
+  type: http
+  seq: 40
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/tickets/booking/{{booking1Id}}/download"
+  auth:
+    type: bearer
+    token: "{{cust2AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+        });

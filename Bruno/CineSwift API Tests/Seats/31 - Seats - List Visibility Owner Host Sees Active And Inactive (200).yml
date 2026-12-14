@@ -1,0 +1,32 @@
+info:
+  name: 31 - Seats - List Visibility Owner Host Sees Active And Inactive (200)
+  type: http
+  seq: 31
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/sections/{{sec1Id}}/seats"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns ACTIVE and INACTIVE seats for owner host", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("array").with.lengthOf(2);
+          expect(body.map((s) => s.seatStatus)).to.deep.equal(["ACTIVE", "INACTIVE"]);
+        });

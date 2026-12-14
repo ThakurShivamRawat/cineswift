@@ -1,0 +1,40 @@
+info:
+  name: 24 - Schedules - Add Duplicate Movie Release Conflict (409)
+  type: http
+  seq: 24
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/schedules/{{scheduleId}}/movie-releases"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "movieId": {{movieId}},
+        "movieReleaseId": {{releaseId}}
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("error code is CONFLICT", function () {
+          expect(res.getBody().code).to.equal("CONFLICT");
+        });

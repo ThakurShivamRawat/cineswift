@@ -1,0 +1,30 @@
+info:
+  name: 33 - Sections - Restore Admin Success (200)
+  type: http
+  seq: 33
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/sections/{{sec2Id}}/restore"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("restores DELETED section to ACTIVE", function () {
+          expect(res.getBody().sectionStatus).to.equal("ACTIVE");
+        });

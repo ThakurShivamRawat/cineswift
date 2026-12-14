@@ -1,0 +1,30 @@
+info:
+  name: 39 - Payments - Get By Id Owner Customer Success (200)
+  type: http
+  seq: 39
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/payments/{{payment1Id}}"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with payment details", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.paymentId).to.equal(bru.getVar("payment1Id"));
+          expect(body.bookingId).to.equal(bru.getVar("booking1Id"));
+          expect(body.status).to.equal("PENDING");
+        });

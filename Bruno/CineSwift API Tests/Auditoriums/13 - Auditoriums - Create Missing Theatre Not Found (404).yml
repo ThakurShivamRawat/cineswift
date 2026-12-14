@@ -1,0 +1,41 @@
+info:
+  name: 13 - Auditoriums - Create Missing Theatre Not Found (404)
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres/999999/auditoriums"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "auditoriumName": "Orphan Screen",
+        "rows": 10,
+        "columns": 12
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 404 Not Found", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("error code is RESOURCE_NOT_FOUND", function () {
+          expect(res.getBody().code).to.equal("RESOURCE_NOT_FOUND");
+        });

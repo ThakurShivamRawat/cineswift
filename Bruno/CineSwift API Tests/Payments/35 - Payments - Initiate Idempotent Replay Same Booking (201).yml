@@ -1,0 +1,41 @@
+info:
+  name: 35 - Payments - Initiate Idempotent Replay Same Booking (201)
+  type: http
+  seq: 35
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payments"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Idempotency-Key
+      value: "{{idemKey1}}"
+  body:
+    type: json
+    data: |-
+      {
+        "bookingId": {{booking1Id}},
+        "idempotencyKey": "{{idemKey1}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 201 Created returning existing payment", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.paymentId).to.equal(bru.getVar("payment1Id"));
+          expect(body.status).to.equal("PENDING");
+        });

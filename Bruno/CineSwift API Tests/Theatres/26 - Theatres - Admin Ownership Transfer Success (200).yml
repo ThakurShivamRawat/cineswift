@@ -1,0 +1,47 @@
+info:
+  name: 26 - Theatres - Admin Ownership Transfer Success (200)
+  type: http
+  seq: 26
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "theatreName": "{{theatreUpdatedName}}",
+        "theatreLatitude": 19.081,
+        "theatreLongitude": 72.881,
+        "state": "Maharashtra",
+        "addressLine": "88 Nariman Point",
+        "locality": "Nariman Point",
+        "pincode": "400021",
+        "city": "{{theatreCity}}",
+        "ownerUserId": {{host2UserId}}
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("transfers ownership to host2", function () {
+          expect(res.getBody().ownerUserId).to.equal(Number(bru.getVar("host2UserId")));
+        });

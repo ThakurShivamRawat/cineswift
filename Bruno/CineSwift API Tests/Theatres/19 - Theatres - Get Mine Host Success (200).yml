@@ -1,0 +1,33 @@
+info:
+  name: 19 - Theatres - Get Mine Host Success (200)
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/theatres/mine"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns host1 owned theatres", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("array");
+          const ids = body.map((t) => t.theatreId);
+          expect(ids).to.include(Number(bru.getVar("theatreId")));
+        });

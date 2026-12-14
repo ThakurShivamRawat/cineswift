@@ -1,0 +1,30 @@
+info:
+  name: 24 - Theatres - Get Inactive By Customer Not Found (404)
+  type: http
+  seq: 24
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}"
+  auth:
+    type: bearer
+    token: "{{custAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 404 Not Found", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("error code is RESOURCE_NOT_FOUND", function () {
+          expect(res.getBody().code).to.equal("RESOURCE_NOT_FOUND");
+        });

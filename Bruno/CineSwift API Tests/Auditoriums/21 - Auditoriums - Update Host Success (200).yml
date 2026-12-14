@@ -1,0 +1,45 @@
+info:
+  name: 21 - Auditoriums - Update Host Success (200)
+  type: http
+  seq: 21
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/auditoriums/{{aud1Id}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "auditoriumName": "{{aud1UpdatedName}}",
+        "rows": 14,
+        "columns": 20
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("updates name and grid dimensions", function () {
+          const body = res.getBody();
+          expect(body.auditoriumId).to.equal(Number(bru.getVar("aud1Id")));
+          expect(body.auditoriumName).to.equal(bru.getVar("aud1UpdatedName"));
+          expect(body.rows).to.equal(14);
+          expect(body.columns).to.equal(20);
+        });

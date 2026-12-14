@@ -1,0 +1,43 @@
+info:
+  name: 30 - Schedules - Update Dates Host Success (200)
+  type: http
+  seq: 30
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/schedules/{{scheduleId}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fromDate": "{{schedUpdFrom}}",
+        "toDate": "{{schedUpdTo}}",
+        "bookingStartDate": "{{schedUpdBookingStart}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("updates Friday-to-Thursday window", function () {
+          const body = res.getBody();
+          expect(body.fromDate).to.equal(bru.getVar("schedUpdFrom"));
+          expect(body.toDate).to.equal(bru.getVar("schedUpdTo"));
+        });

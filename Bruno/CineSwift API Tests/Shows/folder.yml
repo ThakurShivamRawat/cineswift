@@ -1,0 +1,17 @@
+info:
+  name: Shows
+  type: folder
+  seq: 14
+
+docs: |
+  Phase 4 Core Shows, Show Inventory & Cross-Module Guards Slice:
+  - POST /api/shows & POST /api/schedules/:scheduleId/shows
+  - GET /api/shows?scheduleId=, GET /api/schedules/:scheduleId/shows, GET /api/shows/:showId
+  - GET /api/shows/:showId/inventory
+  - PUT /api/shows/:showId
+  - POST /api/shows/:showId/cancel
+  - DELETE /api/shows/:showId
+  - Layout freeze, soft-delete guard, metadata deactivation guards, inventory sync, CANCEL_ALL_SHOWS cascade
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

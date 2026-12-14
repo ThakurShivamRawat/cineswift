@@ -1,0 +1,33 @@
+info:
+  name: 16 - Theatres - Get By Id Owner Host Success (200)
+  type: http
+  seq: 16
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns TheatreManagementResponse with ownerUserId and theatreStatus", function () {
+          const body = res.getBody();
+          expect(body.theatreId).to.equal(Number(bru.getVar("theatreId")));
+          expect(body.ownerUserId).to.equal(Number(bru.getVar("host1UserId")));
+          expect(body.theatreStatus).to.equal("ACTIVE");
+        });

@@ -1,0 +1,40 @@
+info:
+  name: 50 - Payments - Cancel Settled Booking Triggers COMPLETED Refund (200)
+  type: http
+  seq: 50
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/bookings/{{booking1Id}}/cancel"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "cancellationReason": "Plans changed"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("cancelled confirmed booking has paymentStatus SUCCEEDED and refundStatus COMPLETED", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.bookingStatus).to.equal("CANCELLED");
+          expect(body.paymentStatus).to.equal("SUCCEEDED");
+          expect(body.refundStatus).to.equal("COMPLETED");
+          expect(body.canCancel).to.equal(false);
+        });

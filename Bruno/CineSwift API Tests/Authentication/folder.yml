@@ -1,0 +1,12 @@
+info:
+  name: Authentication
+  type: folder
+  seq: 1
+
+docs: |
+  Authentication and registration endpoints for CineSwift.
+
+  Run this folder sequentially in Bruno Runner to execute the full end-to-end
+  authentication lifecycle (customer & host registration, login, /api/auth/me,
+  password change, JWT revocation verification, and re-login) using ephemeral
+  runtime credentials.

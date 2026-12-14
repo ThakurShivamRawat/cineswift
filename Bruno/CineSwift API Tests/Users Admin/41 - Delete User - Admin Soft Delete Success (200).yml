@@ -1,0 +1,37 @@
+info:
+  name: 41 - Delete User - Admin Soft Delete Success (200)
+  type: http
+  seq: 41
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/users/{{nonAdminUserId}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("soft-deletes user by setting accountStatus to DISABLED", function () {
+          const body = res.getBody();
+          expect(body.userId).to.equal(bru.getVar("nonAdminUserId"));
+          expect(body.accountStatus).to.equal("DISABLED");
+          expect(body.passwordHash).to.be.undefined;
+        });
+
+docs: |
+  Soft-deletes the non-admin target user via DELETE /api/users/:userId,
+  marking accountStatus DISABLED and incrementing authVersion.

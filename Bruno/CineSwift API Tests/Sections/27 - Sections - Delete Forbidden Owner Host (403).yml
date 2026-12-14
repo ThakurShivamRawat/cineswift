@@ -1,0 +1,30 @@
+info:
+  name: 27 - Sections - Delete Forbidden Owner Host (403)
+  type: http
+  seq: 27
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/sections/{{sec2Id}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+        });
+
+        test("error code is ACCESS_DENIED", function () {
+          expect(res.getBody().code).to.equal("ACCESS_DENIED");
+        });

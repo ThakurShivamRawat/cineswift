@@ -1,0 +1,43 @@
+info:
+  name: 47 - Setup - Initiate Payment Two For Booking Two
+  type: http
+  seq: 47
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payments"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Idempotency-Key
+      value: "{{idemKey2}}"
+  body:
+    type: json
+    data: |-
+      {
+        "bookingId": {{booking2Id}}
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.paymentId !== undefined) {
+          bru.setVar("payment2Id", body.paymentId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

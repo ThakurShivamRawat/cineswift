@@ -1,0 +1,14 @@
+info:
+  name: Metadata
+  type: folder
+  seq: 4
+
+docs: |
+  Phase 2a Metadata APIs:
+  - /api/genres
+  - /api/languages
+  - /api/certificates
+  - /api/projections
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

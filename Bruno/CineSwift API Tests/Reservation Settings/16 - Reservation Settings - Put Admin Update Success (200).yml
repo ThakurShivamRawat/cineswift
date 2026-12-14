@@ -1,0 +1,41 @@
+info:
+  name: 16 - Reservation Settings - Put Admin Update Success (200)
+  type: http
+  seq: 16
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/admin/reservation-settings"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "holdDurationSeconds": 180,
+        "paymentDeadlineSeconds": 240
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with updated timers and admin userId", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.holdDurationSeconds).to.equal(180);
+          expect(body.paymentDeadlineSeconds).to.equal(240);
+          expect(body.updatedByUserId).to.be.a("number");
+          expect(body.updatedAt).to.be.a("string");
+        });

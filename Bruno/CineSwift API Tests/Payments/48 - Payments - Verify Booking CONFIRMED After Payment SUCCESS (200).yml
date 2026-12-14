@@ -1,0 +1,31 @@
+info:
+  name: 48 - Payments - Verify Booking CONFIRMED After Payment SUCCESS (200)
+  type: http
+  seq: 48
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/bookings/{{booking1Id}}"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("booking is CONFIRMED with paymentStatus SUCCEEDED and canCancel true", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.bookingStatus).to.equal("CONFIRMED");
+          expect(body.paymentStatus).to.equal("SUCCEEDED");
+          expect(body.refundStatus).to.equal("NONE");
+          expect(body.canCancel).to.equal(true);
+        });

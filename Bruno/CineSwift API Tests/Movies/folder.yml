@@ -1,0 +1,14 @@
+info:
+  name: Movies
+  type: folder
+  seq: 5
+
+docs: |
+  Phase 2b Core Movie Catalog APIs:
+  - GET /api/movies
+  - GET /api/movies/:movieId
+  - POST /api/movies
+  - PUT /api/movies/:movieId
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.
