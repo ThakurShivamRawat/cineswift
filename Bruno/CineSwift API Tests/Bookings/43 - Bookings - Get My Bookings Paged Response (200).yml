@@ -1,0 +1,32 @@
+info:
+  name: 43 - Bookings - Get My Bookings Paged Response (200)
+  type: http
+  seq: 43
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/bookings/my?page=0&size=5"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with PageResponse", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.content).to.be.an("array").with.lengthOf(1);
+          expect(body.page).to.equal(0);
+          expect(body.size).to.equal(5);
+          expect(body.totalElements).to.equal(1);
+          expect(body.totalPages).to.equal(1);
+        });

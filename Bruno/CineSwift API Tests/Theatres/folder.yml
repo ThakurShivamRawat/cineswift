@@ -1,0 +1,22 @@
+info:
+  name: Theatres
+  type: folder
+  seq: 9
+
+docs: |
+  Phase 3 Theatre Module Core Vertical Slice:
+  - POST /api/theatres
+  - GET /api/theatres/cities
+  - GET /api/theatres/nearby
+  - GET /api/theatres/mine
+  - GET /api/theatres
+  - GET /api/theatres/:theatreId
+  - PUT /api/theatres/:theatreId
+  - POST /api/theatres/:theatreId/deactivate
+  - POST /api/theatres/:theatreId/reactivate
+  - DELETE /api/theatres/:theatreId
+  - POST /api/theatres/:theatreId/restore
+  - HostAccountDeactivatedEvent cascade on host suspension
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

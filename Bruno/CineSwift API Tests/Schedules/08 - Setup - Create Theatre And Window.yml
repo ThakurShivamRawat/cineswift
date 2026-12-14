@@ -1,0 +1,76 @@
+info:
+  name: 08 - Setup - Create Theatre And Window
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "theatreName": "{{schedTheatreName}}",
+        "theatreLatitude": 19.076,
+        "theatreLongitude": 72.8777,
+        "state": "Maharashtra",
+        "addressLine": "500 Nariman Point",
+        "locality": "Nariman Point",
+        "pincode": "400021",
+        "city": "Mumbai"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        bru.setVar("schedTheatreName", "BrunoSchedPlex_" + suffix);
+        bru.setVar("schedGenreName", "SchedGenre_" + suffix);
+        bru.setVar("schedLangName", "SchedLang_" + suffix);
+        bru.setVar("schedCertSymbol", "UA_" + suffix.slice(0, 6));
+        bru.setVar("schedMovieTitle", "SchedMovie_" + suffix);
+
+        function addDays(dateStr, days) {
+          const [y, m, d] = dateStr.split('-').map(Number);
+          return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+        }
+        const istToday = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+        const [y, m, d] = istToday.split('-').map(Number);
+        const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        const delta = ((5 - dow + 7) % 7) || 7;
+        const fri = addDays(istToday, delta + 7);
+        const nextFri = addDays(fri, 7);
+
+        bru.setVar("schedFromDate", fri);
+        bru.setVar("schedToDate", addDays(fri, 6));
+        bru.setVar("schedBookingStart", addDays(fri, -3));
+        bru.setVar("schedBadNonFri", addDays(fri, 1));
+        bru.setVar("schedBadNonThu", addDays(fri, 7));
+        bru.setVar("schedUpdFrom", nextFri);
+        bru.setVar("schedUpdTo", addDays(nextFri, 6));
+        bru.setVar("schedUpdBookingStart", addDays(nextFri, -2));
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.theatreId !== undefined) {
+          bru.setVar("theatreId", body.theatreId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

@@ -1,0 +1,28 @@
+info:
+  name: 35 - Bookings - Verify Inventory Reflects BOOKED Status (200)
+  type: http
+  seq: 35
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/shows/{{show1Id}}/inventory"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK and both seats show BOOKED", function () {
+          expect(res.getStatus()).to.equal(200);
+          const allSeats = res.getBody().sections.flatMap((s) => s.seats);
+          const s1 = allSeats.find((s) => s.seatId === Number(bru.getVar("seat1Id")));
+          const s2 = allSeats.find((s) => s.seatId === Number(bru.getVar("seat2Id")));
+          expect(s1.status).to.equal("BOOKED");
+          expect(s2.status).to.equal("BOOKED");
+        });

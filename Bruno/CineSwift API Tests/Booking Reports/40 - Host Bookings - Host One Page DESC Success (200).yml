@@ -1,0 +1,36 @@
+info:
+  name: 40 - Host Bookings - Host One Page DESC Success (200)
+  type: http
+  seq: 40
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/host/bookings"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with descending HostBookingResponse page", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.totalElements).to.equal(2);
+          expect(body.content).to.be.an("array").with.lengthOf(2);
+          expect(body.content[0].bookingId).to.equal(bru.getVar("booking2Id"));
+          expect(body.content[1].bookingId).to.equal(bru.getVar("booking1Id"));
+          expect(body.content[1].seatLabels).to.deep.equal(["A1"]);
+          expect(body.content[1].movieTitle).to.equal(bru.getVar("payMovieTitle"));
+          expect(body.content[1].theatreName).to.equal(bru.getVar("payTheatreName"));
+          expect(body.content[1].auditoriumName).to.equal("Screen 1");
+          expect(body.content[1].customerFullName).to.equal("Bruno Pay Customer One");
+        });

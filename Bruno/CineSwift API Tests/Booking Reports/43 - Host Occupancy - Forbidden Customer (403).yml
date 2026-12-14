@@ -1,0 +1,26 @@
+info:
+  name: 43 - Host Occupancy - Forbidden Customer (403)
+  type: http
+  seq: 43
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/host/shows/{{show1Id}}/occupancy"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+        });

@@ -344,6 +344,25 @@ export const metadataApi = {
 export const systemApi = {
   getHealth: async () => request('/actuator/health', { method: 'GET' }),
   getMetrics: async () => request('/actuator/metrics', { method: 'GET' }),
+  getMetricDetail: async (metricName) =>
+    request(`/actuator/metrics/${encodeURIComponent(metricName)}`, { method: 'GET' }),
+  getInfo: async () => request('/actuator/info', { method: 'GET' }),
+  getTheatres: async () => request('/api/theatres', { method: 'GET' }),
+  getAdminBookings: async (params = {}) => {
+    const q = new URLSearchParams();
+    if (params.bookingReference) q.append('bookingReference', params.bookingReference);
+    if (params.userId !== undefined && params.userId !== '') q.append('userId', params.userId);
+    if (params.showId !== undefined && params.showId !== '') q.append('showId', params.showId);
+    if (params.theatreId !== undefined && params.theatreId !== '') q.append('theatreId', params.theatreId);
+    if (params.status) q.append('status', params.status);
+    if (params.fromDate) q.append('fromDate', params.fromDate);
+    if (params.toDate) q.append('toDate', params.toDate);
+    if (params.page !== undefined) q.append('page', params.page);
+    else q.append('page', '0');
+    if (params.size !== undefined) q.append('size', params.size);
+    else q.append('size', '20');
+    return await request(`/api/admin/bookings?${q.toString()}`, { method: 'GET' });
+  },
   getReservationSettings: async () => request('/api/admin/reservation-settings', { method: 'GET' }),
   updateReservationSettings: async ({ holdDurationSeconds, paymentDeadlineSeconds }) =>
     request('/api/admin/reservation-settings', {

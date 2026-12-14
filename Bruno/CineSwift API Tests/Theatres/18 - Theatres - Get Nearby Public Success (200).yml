@@ -1,0 +1,32 @@
+info:
+  name: 18 - Theatres - Get Nearby Public Success (200)
+  type: http
+  seq: 18
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/theatres/nearby?latitude=19.076&longitude=72.8777&radiusKm=15"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns PageResponse containing created theatre", function () {
+          const body = res.getBody();
+          expect(body.content).to.be.an("array");
+          const ids = body.content.map((t) => t.theatreId);
+          expect(ids).to.include(Number(bru.getVar("theatreId")));
+          expect(body.page).to.equal(0);
+          expect(body.totalElements).to.be.a("number").and.at.least(1);
+        });

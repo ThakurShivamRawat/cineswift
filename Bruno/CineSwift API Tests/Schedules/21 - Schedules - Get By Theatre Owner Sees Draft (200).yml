@@ -1,0 +1,33 @@
+info:
+  name: 21 - Schedules - Get By Theatre Owner Sees Draft (200)
+  type: http
+  seq: 21
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/schedules/theatre/{{theatreId}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns DRAFT schedule for owner host", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("array").with.lengthOf(1);
+          expect(body[0].scheduleId).to.equal(Number(bru.getVar("scheduleId")));
+          expect(body[0].scheduleStatus).to.equal("DRAFT");
+        });

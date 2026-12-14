@@ -1,0 +1,26 @@
+info:
+  name: 26 - Projections - Delete Unlinked Projection Success (204)
+  type: http
+  seq: 26
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/projections/{{activeProjId}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 204 No Content", function () {
+          expect(res.getStatus()).to.equal(204);
+        });

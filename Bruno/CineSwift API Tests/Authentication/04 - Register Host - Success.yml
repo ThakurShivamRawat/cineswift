@@ -1,0 +1,63 @@
+info:
+  name: 04 - Register Host - Success
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/users/register/host"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Bruno Test Host",
+        "dob": "1991-08-20",
+        "email": "{{hostEmail}}",
+        "password": "{{hostPassword}}",
+        "phoneNumber": "+15550100003"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+        const ephemeralEmail = "bruno_host_" + suffix + "@example.com";
+        const ephemeralPassword = "Host!" + Math.random().toString(36).slice(2, 10) + "9A";
+        bru.setVar("hostEmail", ephemeralEmail);
+        bru.setVar("hostPassword", ephemeralPassword);
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.userId !== undefined) {
+          bru.setVar("hostUserId", body.userId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns created HOST user profile", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.userId).to.be.a("number");
+          expect(body.fullName).to.equal("Bruno Test Host");
+          expect(body.email).to.equal(bru.getVar("hostEmail").toLowerCase());
+          expect(body.role).to.equal("HOST");
+          expect(body.accountStatus).to.equal("ACTIVE");
+        });
+
+docs: |
+  Registers a new active HOST account via POST /api/users/register/host.
+  Generates ephemeral email and password at runtime.

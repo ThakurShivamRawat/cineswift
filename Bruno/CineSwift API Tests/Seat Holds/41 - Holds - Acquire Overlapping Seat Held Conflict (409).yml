@@ -1,0 +1,36 @@
+info:
+  name: 41 - Holds - Acquire Overlapping Seat Held Conflict (409)
+  type: http
+  seq: 41
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows/{{showId}}/holds"
+  auth:
+    type: bearer
+    token: "{{cust2AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "seatIds": [{{seat1Id}}, {{seat2Id}}]
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict when overlapping seat is already HELD", function () {
+          expect(res.getStatus()).to.equal(409);
+          expect(res.getBody().code).to.equal("CONFLICT");
+        });

@@ -1,0 +1,33 @@
+info:
+  name: 12 - Actuator - Metrics Admin List Success (200)
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: "{{baseUrl}}/actuator/metrics"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with safe metric names array", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.names).to.be.an("array");
+          expect(body.names).to.include("process.uptime");
+          expect(body.names).to.include("http.server.requests");
+          const text = JSON.stringify(body).toLowerCase();
+          expect(text).to.not.include("password");
+          expect(text).to.not.include("secret");
+        });

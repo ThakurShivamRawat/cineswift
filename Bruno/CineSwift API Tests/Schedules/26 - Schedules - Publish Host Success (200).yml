@@ -1,0 +1,32 @@
+info:
+  name: 26 - Schedules - Publish Host Success (200)
+  type: http
+  seq: 26
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/schedules/{{scheduleId}}/publish"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("transitions schedule to ACTIVE with movieReleases", function () {
+          const body = res.getBody();
+          expect(body.scheduleStatus).to.equal("ACTIVE");
+          expect(body.movieReleases).to.be.an("array").with.lengthOf(1);
+        });

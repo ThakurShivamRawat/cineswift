@@ -35,19 +35,27 @@ export default function HostProfileModal({
 
   const phoneRegex = /^\+?[0-9]{7,15}$/;
 
-  const handlePhoneSubmit = (e) => {
+  const handlePhoneSubmit = async (e) => {
     e.preventDefault();
     const cleanPhone = (phoneNumber || '').trim();
-    if (cleanPhone && !phoneRegex.test(cleanPhone)) {
+    if (!cleanPhone) {
+      setPhoneError('Phone number is required');
+      return;
+    }
+    if (!phoneRegex.test(cleanPhone)) {
       setPhoneError('Invalid phone number format (must be 7–15 digits, optional + prefix)');
       return;
     }
     setPhoneError(null);
-    onUpdatePhoneNumber(cleanPhone || null);
-    showToast('Phone number updated successfully', 'success');
+    try {
+      await onUpdatePhoneNumber(cleanPhone);
+      showToast('Phone number updated successfully', 'success');
+    } catch (err) {
+      setPhoneError(err.message || 'Failed to update phone number');
+    }
   };
 
-  const handlePasswordSubmit = (e) => {
+  const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     if (!currentPassword) {
       setPasswordError('Current password is required');
@@ -58,14 +66,18 @@ export default function HostProfileModal({
       return;
     }
     setPasswordError(null);
-    const success = onChangePassword(currentPassword, newPassword);
-    if (!success) {
-      setPasswordError('Current password is incorrect');
+    try {
+      const success = await onChangePassword(currentPassword, newPassword);
+      if (!success) {
+        setPasswordError('Current password is incorrect');
+      }
+    } catch (err) {
+      setPasswordError(err.message || 'Current password is incorrect');
     }
   };
 
-  const handleDeactivate = () => {
-    onDeactivateAccount();
+  const handleDeactivate = async () => {
+    await onDeactivateAccount();
   };
 
   const userId = currentHost.userId || `usr-host-${(currentHost.email || 'partner').split('@')[0]}`;

@@ -1,0 +1,29 @@
+info:
+  name: 42 - Bookings - Get My Bookings List With Filters (200)
+  type: http
+  seq: 42
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/bookings/my?status=PENDING_PAYMENT&timeline=UPCOMING"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with customer bookings array", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body).to.be.an("array").with.lengthOf(1);
+          expect(body[0].bookingId).to.equal(Number(bru.getVar("booking1Id")));
+        });

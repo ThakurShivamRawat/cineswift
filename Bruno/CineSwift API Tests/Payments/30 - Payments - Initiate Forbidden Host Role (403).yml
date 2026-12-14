@@ -1,0 +1,37 @@
+info:
+  name: 30 - Payments - Initiate Forbidden Host Role (403)
+  type: http
+  seq: 30
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payments"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Idempotency-Key
+      value: "{{idemKey1}}"
+  body:
+    type: json
+    data: |-
+      {
+        "bookingId": {{booking1Id}}
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+        });

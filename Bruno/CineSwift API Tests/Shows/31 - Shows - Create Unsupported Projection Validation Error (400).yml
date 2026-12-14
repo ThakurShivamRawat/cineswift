@@ -1,0 +1,42 @@
+info:
+  name: 31 - Shows - Create Unsupported Projection Validation Error (400)
+  type: http
+  seq: 31
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/shows"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "scheduleId": {{scheduleId}},
+        "movieId": {{movieId}},
+        "movieReleaseId": {{releaseId}},
+        "auditoriumId": {{audId1}},
+        "projectionId": {{unlinkedProjId}},
+        "showDate": "{{showDate1}}",
+        "showStartTime": "10:00:00"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 400 Bad Request for unlinked projection", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(res.getBody().code).to.equal("VALIDATION_ERROR");
+        });

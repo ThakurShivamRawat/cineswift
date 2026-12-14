@@ -40,8 +40,9 @@ export const SystemAndFinancials = ({ triggerToast }) => {
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
 
-  // Manual Refund Recovery State (POST /api/admin/payments/{paymentId}/refund/retry)
+  // Manual Refund Recovery & Payment Reports State (GET /api/admin/payments & POST /refund/retry)
   const [failedPayments, setFailedPayments] = useState([]);
+  const [failedRefundsOnly, setFailedRefundsOnly] = useState(true);
   const [retryTargetPayment, setRetryTargetPayment] = useState(null);
   const [isRetrying, setIsRetrying] = useState(false);
 
@@ -50,7 +51,7 @@ export const SystemAndFinancials = ({ triggerToast }) => {
     try {
       const [settingsRes, paymentsRes] = await Promise.allSettled([
         systemApi.getReservationSettings(),
-        systemApi.getAdminPayments({ failedRefundsOnly: true, size: 20 }),
+        systemApi.getAdminPayments({ failedRefundsOnly, size: 20 }),
       ]);
 
       if (settingsRes.status === 'fulfilled' && settingsRes.value) {
@@ -75,7 +76,7 @@ export const SystemAndFinancials = ({ triggerToast }) => {
     } finally {
       setIsLoadingSettings(false);
     }
-  }, [triggerToast]);
+  }, [triggerToast, failedRefundsOnly]);
 
   useEffect(() => {
     fetchSettingsAndPayments();
@@ -283,6 +284,14 @@ export const SystemAndFinancials = ({ triggerToast }) => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-toggle-failed-refunds"
+              onClick={() => setFailedRefundsOnly((prev) => !prev)}
+              className="px-3 py-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-mono text-gray-300"
+            >
+              {failedRefundsOnly ? 'Showing: Failed Refunds Only' : 'Showing: All Payments'}
+            </button>
             <span className="px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-xs font-mono font-semibold text-rose-300">
               {failedPayments.filter(p => p.refundStatus === 'FAILED').length} FAILED REFUNDS
             </span>
@@ -305,7 +314,7 @@ export const SystemAndFinancials = ({ triggerToast }) => {
             </thead>
             <tbody className="divide-y divide-white/[0.04]">
               {failedPayments.map((payment) => (
-                <tr key={payment.paymentId} className="hover:bg-white/[0.02] transition-colors">
+                <tr key={payment.paymentId} data-payment-id={payment.paymentId} className="hover:bg-white/[0.02] transition-colors">
                   {/* Payment ID */}
                   <td className="py-3.5 px-5 font-mono text-purple-400 font-semibold">
                     {payment.paymentId}

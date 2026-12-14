@@ -1,0 +1,51 @@
+info:
+  name: 15 - Sections - Create Host Success (201)
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auditoriums/{{audId}}/sections"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sectionName": "  {{sec1RawName}}  "
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.sectionId !== undefined) {
+          bru.setVar("sec1Id", body.sectionId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns normalized UPPERCASE active SectionResponse", function () {
+          const body = res.getBody();
+          expect(body.sectionId).to.be.a("number");
+          expect(body.auditoriumId).to.equal(Number(bru.getVar("audId")));
+          expect(body.sectionName).to.equal(bru.getVar("sec1UpperName"));
+          expect(body.sectionStatus).to.equal("ACTIVE");
+          expect(body.createdAt).to.be.a("string").and.not.be.empty;
+          expect(body.updatedAt).to.be.a("string").and.not.be.empty;
+        });

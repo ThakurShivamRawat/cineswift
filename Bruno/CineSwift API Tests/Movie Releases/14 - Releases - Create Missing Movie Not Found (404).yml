@@ -1,0 +1,42 @@
+info:
+  name: 14 - Releases - Create Missing Movie Not Found (404)
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/movies/99999999/releases"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "languageId": {{activeLangId}},
+        "certificateId": {{activeCertId}},
+        "movieDuration": 130,
+        "releaseDate": "2026-07-01"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 404 Not Found", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("returns RESOURCE_NOT_FOUND code", function () {
+          expect(res.getBody().code).to.equal("RESOURCE_NOT_FOUND");
+        });

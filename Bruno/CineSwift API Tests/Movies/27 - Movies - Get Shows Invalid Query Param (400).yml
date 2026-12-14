@@ -1,0 +1,23 @@
+info:
+  name: 27 - Movies - Get Shows Invalid Query Param (400)
+  type: http
+  seq: 27
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/movies/{{movieId}}/shows?date=bad-date"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 400 Bad Request", function () {
+          expect(res.getStatus()).to.equal(400);
+        });

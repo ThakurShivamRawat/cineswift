@@ -1,0 +1,41 @@
+info:
+  name: 22 - Sections - Update Host Success (200)
+  type: http
+  seq: 22
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/sections/{{sec1Id}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sectionName": "  {{sec1UpdatedRaw}}  "
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("updates and normalizes sectionName to UPPERCASE", function () {
+          const body = res.getBody();
+          expect(body.sectionId).to.equal(Number(bru.getVar("sec1Id")));
+          expect(body.sectionName).to.equal(bru.getVar("sec1UpdatedUpper"));
+        });

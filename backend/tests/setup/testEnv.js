@@ -1,0 +1,13 @@
+process.env.NODE_ENV = 'test';
+process.env.PORT = '8081';
+process.env.MONGO_URI = process.env.MONGO_TEST_URI || 'mongodb://127.0.0.1:27017/cineswift_mern_test';
+process.env.REDIS_URL = process.env.REDIS_TEST_URL || 'redis://127.0.0.1:6379/1';
+process.env.JWT_SECRET = process.env.JWT_TEST_SECRET || 'test_only_ephemeral_signing_key_minimum_32_characters_long';
+process.env.JWT_ISSUER = 'cineswift';
+process.env.JWT_EXPIRATION_SECONDS = '86400';
+process.env.CORS_ALLOWED_ORIGINS = 'http://localhost:3000,http://localhost:5173,http://localhost:5174,http://localhost:5175';
+process.env.JSON_BODY_LIMIT = '100kb';
+process.env.RATE_LIMIT_WINDOW_MS = '60000';
+process.env.RATE_LIMIT_MAX = '1000';
+process.env.AUTH_RATE_LIMIT_MAX = '1000';
+process.env.LOG_LEVEL = 'silent';

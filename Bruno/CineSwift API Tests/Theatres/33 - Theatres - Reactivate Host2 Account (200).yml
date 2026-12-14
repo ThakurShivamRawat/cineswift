@@ -1,0 +1,30 @@
+info:
+  name: 33 - Theatres - Reactivate Host2 Account (200)
+  type: http
+  seq: 33
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/users/{{host2UserId}}/reactivate"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("reactivates host2 account", function () {
+          expect(res.getBody().accountStatus).to.equal("ACTIVE");
+        });

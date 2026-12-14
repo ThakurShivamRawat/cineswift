@@ -1,0 +1,55 @@
+info:
+  name: 07 - Genres - Create Admin Success (201)
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/genres"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "genreName": "  {{genreSeedName}}  "
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const name = "BrunoGenre_" + suffix;
+        bru.setVar("genreSeedName", name);
+        bru.setVar("genreDupName", "  " + name.toLowerCase() + "  ");
+        bru.setVar("genreUpdatedName", "BrunoGenreUpd_" + suffix);
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.genreId !== undefined) {
+          bru.setVar("genreId", body.genreId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns created GenreResponse with numeric ID and trimmed name", function () {
+          const body = res.getBody();
+          expect(body.genreId).to.be.a("number");
+          expect(body.genreName).to.equal(bru.getVar("genreSeedName"));
+          expect(body.genreStatus).to.equal("ACTIVE");
+        });

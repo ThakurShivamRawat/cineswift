@@ -1,0 +1,55 @@
+info:
+  name: 46 - Pricing - Put Multi-Section Host Success (200)
+  type: http
+  seq: 46
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/shows/{{showId}}/pricing"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sections": [
+          { "sectionId": {{secSilverId}}, "price": 220.5 },
+          { "sectionId": {{secGoldId}}, "price": 380 }
+        ]
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 200 && Array.isArray(body)) {
+          const gold = body.find((p) => p.sectionId === Number(bru.getVar("secGoldId")));
+          if (gold) {
+            bru.setVar("goldPriceId", gold.priceId);
+          }
+        }
+    - type: tests
+      code: |
+        test("status code is 200 OK with sorted section prices", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body).to.be.an("array").with.lengthOf(2);
+          expect(body[0].sectionId).to.equal(Number(bru.getVar("secGoldId")));
+          expect(body[0].sectionName).to.equal("GOLD");
+          expect(body[0].price).to.equal(380);
+          expect(body[1].sectionId).to.equal(Number(bru.getVar("secSilverId")));
+          expect(body[1].sectionName).to.equal("SILVER");
+          expect(body[1].price).to.equal(220.5);
+        });

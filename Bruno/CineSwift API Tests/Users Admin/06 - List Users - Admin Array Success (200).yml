@@ -1,0 +1,38 @@
+info:
+  name: 06 - List Users - Admin Array Success (200)
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/users"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns array of non-sensitive UserResponse objects", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("array").and.not.be.empty;
+          expect(body[0].userId).to.be.a("number");
+          expect(body[0].email).to.be.a("string");
+          expect(body[0].passwordHash).to.be.undefined;
+        });
+
+docs: |
+  Verifies GET /api/users without query params returns a plain JSON array
+  ordered by userId ascending.

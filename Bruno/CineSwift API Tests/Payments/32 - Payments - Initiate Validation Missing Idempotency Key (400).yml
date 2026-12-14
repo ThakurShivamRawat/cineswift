@@ -1,0 +1,35 @@
+info:
+  name: 32 - Payments - Initiate Validation Missing Idempotency Key (400)
+  type: http
+  seq: 32
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payments"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "bookingId": {{booking1Id}}
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 400 Bad Request", function () {
+          expect(res.getStatus()).to.equal(400);
+        });

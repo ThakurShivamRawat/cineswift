@@ -1,0 +1,46 @@
+info:
+  name: 09 - Add Phone Number - Conflict Already Set (409)
+  type: http
+  seq: 9
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/users/me/phone-number"
+  headers:
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{profileAccessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "phoneNumber": "+15550108888"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("returns CONFLICT immutable phone error payload", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.code).to.equal("CONFLICT");
+          expect(body.message).to.equal("Phone number has already been recorded and cannot be modified");
+        });
+
+docs: |
+  Expects 409 Conflict when calling PATCH /api/users/me/phone-number after a
+  phone number has already been recorded.

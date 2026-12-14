@@ -1,0 +1,42 @@
+info:
+  name: 35 - Certificates - Update Admin Success (200)
+  type: http
+  seq: 35
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/certificates/{{certificateId}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "certificateSymbol": "{{certUpdatedSymbol}}",
+        "certificateDescription": "Updated Guidance"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("updates symbol and description", function () {
+          const body = res.getBody();
+          expect(body.certificateSymbol).to.equal(bru.getVar("certUpdatedSymbol"));
+          expect(body.certificateDescription).to.equal("Updated Guidance");
+        });

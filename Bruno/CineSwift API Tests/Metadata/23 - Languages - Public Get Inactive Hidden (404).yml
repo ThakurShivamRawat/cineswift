@@ -1,0 +1,27 @@
+info:
+  name: 23 - Languages - Public Get Inactive Hidden (404)
+  type: http
+  seq: 23
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/languages/{{languageId}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 404 Not Found", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("returns RESOURCE_NOT_FOUND code", function () {
+          expect(res.getBody().code).to.equal("RESOURCE_NOT_FOUND");
+        });

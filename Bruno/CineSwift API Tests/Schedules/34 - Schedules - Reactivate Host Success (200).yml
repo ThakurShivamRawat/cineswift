@@ -1,0 +1,30 @@
+info:
+  name: 34 - Schedules - Reactivate Host Success (200)
+  type: http
+  seq: 34
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/schedules/{{scheduleId}}/reactivate"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("reactivates schedule to ACTIVE", function () {
+          expect(res.getBody().scheduleStatus).to.equal("ACTIVE");
+        });

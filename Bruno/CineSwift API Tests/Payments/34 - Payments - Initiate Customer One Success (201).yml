@@ -1,0 +1,54 @@
+info:
+  name: 34 - Payments - Initiate Customer One Success (201)
+  type: http
+  seq: 34
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payments"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Idempotency-Key
+      value: "{{idemKey1}}"
+  body:
+    type: json
+    data: |-
+      {
+        "bookingId": {{booking1Id}}
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.paymentId !== undefined) {
+          bru.setVar("payment1Id", body.paymentId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created with PENDING PaymentResponse", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.paymentId).to.be.a("number");
+          expect(body.bookingId).to.equal(bru.getVar("booking1Id"));
+          expect(body.amount).to.equal(325);
+          expect(body.currency).to.equal("INR");
+          expect(body.idempotencyKey).to.equal(bru.getVar("idemKey1"));
+          expect(body.status).to.equal("PENDING");
+          expect(body.refundStatus).to.equal("NONE");
+          expect(body.appliedToBooking).to.equal(false);
+          expect(body.gatewayReference).to.match(/^MOCK-GW-INIT-/);
+          expect(body.failureReason).to.be.null;
+        });

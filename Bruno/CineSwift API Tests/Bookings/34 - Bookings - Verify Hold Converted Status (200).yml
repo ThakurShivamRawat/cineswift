@@ -1,0 +1,28 @@
+info:
+  name: 34 - Bookings - Verify Hold Converted Status (200)
+  type: http
+  seq: 34
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/shows/{{show1Id}}/holds/{{hold1Id}}"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK and hold status is CONVERTED", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().status).to.equal("CONVERTED");
+          expect(res.getBody().totalAmount).to.equal("701.00");
+        });

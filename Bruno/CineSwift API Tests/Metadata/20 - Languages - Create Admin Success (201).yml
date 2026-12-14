@@ -1,0 +1,55 @@
+info:
+  name: 20 - Languages - Create Admin Success (201)
+  type: http
+  seq: 20
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/languages"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "languageName": "  {{languageSeedName}}  "
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const name = "BrunoLang_" + suffix;
+        bru.setVar("languageSeedName", name);
+        bru.setVar("languageDupName", "  " + name.toUpperCase() + "  ");
+        bru.setVar("languageUpdatedName", "BrunoLangUpd_" + suffix);
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.languageId !== undefined) {
+          bru.setVar("languageId", body.languageId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns created LanguageResponse", function () {
+          const body = res.getBody();
+          expect(body.languageId).to.be.a("number");
+          expect(body.languageName).to.equal(bru.getVar("languageSeedName"));
+          expect(body.languageStatus).to.equal("ACTIVE");
+        });

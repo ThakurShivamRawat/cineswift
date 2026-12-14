@@ -1,0 +1,35 @@
+info:
+  name: 17 - Suspend User - Admin Success (200)
+  type: http
+  seq: 17
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/users/{{nonAdminUserId}}/suspend"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("sets accountStatus to SUSPENDED", function () {
+          const body = res.getBody();
+          expect(body.userId).to.equal(bru.getVar("nonAdminUserId"));
+          expect(body.accountStatus).to.equal("SUSPENDED");
+        });
+
+docs: |
+  Suspends the target customer account as ADMIN and increments authVersion.

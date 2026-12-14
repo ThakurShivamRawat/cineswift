@@ -1,0 +1,30 @@
+info:
+  name: 35 - Sections - Reactivate Blocked By Inactive Auditorium (409)
+  type: http
+  seq: 35
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/sections/{{sec1Id}}/reactivate"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("error code is CONFLICT", function () {
+          expect(res.getBody().code).to.equal("CONFLICT");
+        });

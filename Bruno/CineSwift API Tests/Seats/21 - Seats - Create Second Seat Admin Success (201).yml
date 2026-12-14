@@ -1,0 +1,48 @@
+info:
+  name: 21 - Seats - Create Second Seat Admin Success (201)
+  type: http
+  seq: 21
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/sections/{{sec1Id}}/seats"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "rowName": "A",
+        "seatPosition": 2,
+        "gridRow": 0,
+        "gridCol": 1
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.seatId !== undefined) {
+          bru.setVar("seat2Id", body.seatId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("stores seat2Id", function () {
+          expect(res.getBody().seatId).to.be.a("number");
+        });

@@ -1,0 +1,30 @@
+info:
+  name: 50 - Shows - Verify Rebuilt Inventory Matches Auditorium Two (200)
+  type: http
+  seq: 50
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/shows/{{show1Id}}/inventory"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with Auditorium Two seat inventory", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.auditoriumId).to.equal(Number(bru.getVar("audId2")));
+          expect(body.sections).to.be.an("array").with.lengthOf(1);
+          expect(body.sections[0].sectionId).to.equal(Number(bru.getVar("secId2")));
+          expect(body.sections[0].seats).to.be.an("array").with.lengthOf(1);
+          expect(body.sections[0].seats[0].seatId).to.equal(Number(bru.getVar("seatId3")));
+          expect(body.sections[0].seats[0].status).to.equal("AVAILABLE");
+        });

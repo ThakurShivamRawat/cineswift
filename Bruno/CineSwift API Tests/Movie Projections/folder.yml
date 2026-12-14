@@ -1,0 +1,13 @@
+info:
+  name: Movie Projections
+  type: folder
+  seq: 7
+
+docs: |
+  Phase 2b Movie Projections APIs & Catalog Filtering:
+  - /api/movies/:movieId/projections
+  - /api/movies?projectionId=...
+  - DELETE /api/projections/:id dependency conflict (409) & visibility after deactivation
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

@@ -1,0 +1,65 @@
+info:
+  name: 12 - Theatres - Create Host Success (201)
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "theatreName": "  {{theatreName}}  ",
+        "theatreLatitude": 19.076,
+        "theatreLongitude": 72.8777,
+        "state": "Maharashtra",
+        "addressLine": "42 Marine Drive",
+        "locality": "Colaba",
+        "pincode": "400001",
+        "city": "{{theatreCity}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        bru.setVar("theatreName", "BrunoPlex_" + suffix);
+        bru.setVar("theatreUpdatedName", "BrunoPlexUpdated_" + suffix);
+        bru.setVar("theatreCity", "BrunoCity_" + suffix);
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.theatreId !== undefined) {
+          bru.setVar("theatreId", body.theatreId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns TheatreManagementResponse owned by host1", function () {
+          const body = res.getBody();
+          expect(body.theatreId).to.be.a("number");
+          expect(body.ownerUserId).to.equal(Number(bru.getVar("host1UserId")));
+          expect(body.theatreName).to.equal(bru.getVar("theatreName"));
+          expect(body.theatreStatus).to.equal("ACTIVE");
+          expect(body.city).to.equal(bru.getVar("theatreCity"));
+          expect(body.createdAt).to.be.a("string").and.not.be.empty;
+          expect(body.updatedAt).to.be.a("string").and.not.be.empty;
+        });

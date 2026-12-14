@@ -1,0 +1,27 @@
+info:
+  name: 41 - Bookings - Get By Id Admin Success (200)
+  type: http
+  seq: 41
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/bookings/{{booking1Id}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK for ADMIN", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().bookingId).to.equal(Number(bru.getVar("booking1Id")));
+        });

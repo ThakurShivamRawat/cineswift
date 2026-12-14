@@ -1,0 +1,51 @@
+info:
+  name: 22 - Theatres - Update Host Success (200)
+  type: http
+  seq: 22
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "theatreName": "{{theatreUpdatedName}}",
+        "theatreLatitude": 19.081,
+        "theatreLongitude": 72.881,
+        "state": "Maharashtra",
+        "addressLine": "88 Nariman Point",
+        "locality": "Nariman Point",
+        "pincode": "400021",
+        "city": "{{theatreCity}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("updates theatre details while preserving owner and ACTIVE status", function () {
+          const body = res.getBody();
+          expect(body.theatreId).to.equal(Number(bru.getVar("theatreId")));
+          expect(body.theatreName).to.equal(bru.getVar("theatreUpdatedName"));
+          expect(body.addressLine).to.equal("88 Nariman Point");
+          expect(body.ownerUserId).to.equal(Number(bru.getVar("host1UserId")));
+          expect(body.theatreStatus).to.equal("ACTIVE");
+        });

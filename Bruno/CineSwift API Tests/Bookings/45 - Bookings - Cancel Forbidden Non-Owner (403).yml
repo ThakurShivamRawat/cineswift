@@ -1,0 +1,36 @@
+info:
+  name: 45 - Bookings - Cancel Forbidden Non-Owner (403)
+  type: http
+  seq: 45
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/bookings/{{booking1Id}}/cancel"
+  auth:
+    type: bearer
+    token: "{{cust2AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "cancellationReason": "Unauthorized attempt"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+          expect(res.getBody().code).to.equal("ACCESS_DENIED");
+        });

@@ -256,11 +256,7 @@ export default function TicketModal({
     try {
       let blob = null;
       if (booking.bookingId) {
-        try {
-          blob = await api.tickets.downloadTicketPdf(booking.bookingId);
-        } catch {
-          blob = generateTicketPdfBlob(booking);
-        }
+        blob = await api.tickets.downloadTicketPdf(booking.bookingId);
       } else {
         blob = generateTicketPdfBlob(booking);
       }

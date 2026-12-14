@@ -1,0 +1,64 @@
+info:
+  name: 13 - Movies - Create Admin Success (201)
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/movies"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "movieTitle": "  {{movieSeedTitle}}  ",
+        "movieDescription": "  Epic adventure film  ",
+        "posterUrls": [],
+        "trailerUrls": [],
+        "genreIds": [{{activeGenreId}}]
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const title = "BrunoMovie_" + suffix;
+        bru.setVar("movieSeedTitle", title);
+        bru.setVar("movieUpdatedTitle", "BrunoMovieUpdated_" + suffix);
+        bru.setVar("movieSearchTerm", suffix);
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.movieId !== undefined) {
+          bru.setVar("movieId", body.movieId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns MovieResponse with numeric ID, trimmed fields, and active genres", function () {
+          const body = res.getBody();
+          expect(body.movieId).to.be.a("number");
+          expect(body.movieTitle).to.equal(bru.getVar("movieSeedTitle"));
+          expect(body.movieDescription).to.equal("Epic adventure film");
+          expect(body.movieStatus).to.equal("ACTIVE");
+          expect(body.genres).to.be.an("array").with.lengthOf(1);
+          expect(body.genres[0].genreId).to.equal(Number(bru.getVar("activeGenreId")));
+          expect(body.createdAt).to.be.a("string").and.not.be.empty;
+          expect(body.updatedAt).to.be.a("string").and.not.be.empty;
+        });

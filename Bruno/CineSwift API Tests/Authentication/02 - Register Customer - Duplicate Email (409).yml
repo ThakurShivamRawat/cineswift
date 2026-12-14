@@ -1,0 +1,55 @@
+info:
+  name: 02 - Register Customer - Duplicate Email (409)
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/users/register/customer"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Duplicate Customer",
+        "dob": "1996-05-15",
+        "email": "{{customerEmail}}",
+        "password": "{{customerPassword}}",
+        "phoneNumber": "+15550100002"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        if (!bru.getVar("customerEmail")) {
+          bru.setVar("customerEmail", "existing_customer@example.com");
+        }
+        if (!bru.getVar("customerPassword")) {
+          bru.setVar("customerPassword", "Temp!" + Math.random().toString(36).slice(2, 10) + "9A");
+        }
+    - type: tests
+      code: |
+        test("status code is 409 Conflict", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("returns USER_EMAIL_ALREADY_EXISTS error payload", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.code).to.equal("USER_EMAIL_ALREADY_EXISTS");
+          expect(body.message).to.equal("An account with this email already exists");
+        });
+
+docs: |
+  Expects 409 Conflict when registering a customer with an already-active email.
+  Run after "01 - Register Customer - Success".

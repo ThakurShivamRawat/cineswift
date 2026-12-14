@@ -1,0 +1,44 @@
+info:
+  name: 09 - Login - Validation Error (400)
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "not-a-valid-email",
+        "password": ""
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 400 Bad Request", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("returns VALIDATION_ERROR with details", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.code).to.equal("VALIDATION_ERROR");
+          expect(body.details).to.be.an("array").and.not.be.empty;
+        });
+
+docs: |
+  Expects 400 Bad Request when LoginRequest fails bean validation
+  (invalid email format and blank password).

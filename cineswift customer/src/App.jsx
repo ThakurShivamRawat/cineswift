@@ -292,9 +292,7 @@ export default function App() {
         .getMyBookings()
         .then((res) => {
           const list = Array.isArray(res) ? res : [];
-          if (list.length > 0) {
-            setBookings(list.map((b) => normalizeBooking(b)));
-          }
+          setBookings(list.map((b) => normalizeBooking(b)));
         })
         .catch(() => {
           // Graceful handling
@@ -748,23 +746,23 @@ export default function App() {
   // Confirm cancellation and release seats back to AVAILABLE
   const handleConfirmCancelBooking = async (bookingId, cancellationReason) => {
     const reason = cancellationReason || 'Customer requested refund';
-    try {
-      await api.bookings.cancelBooking(bookingId, reason);
-    } catch {
-      // Graceful offline/simulation fallback
-    }
+    const cancelledBooking = await api.bookings.cancelBooking(bookingId, reason);
+    const resolvedStatus = cancelledBooking?.bookingStatus || 'CANCELLED';
+    const resolvedRefund = cancelledBooking?.refundStatus || 'COMPLETED';
+    const resolvedPayment = cancelledBooking?.paymentStatus || 'SUCCEEDED';
+    const resolvedReason = cancelledBooking?.cancellationReason || reason;
 
     setBookings((prev) =>
       prev.map((b) =>
         b.id === bookingId || b.bookingReference === bookingId || String(b.bookingId) === String(bookingId)
           ? {
               ...b,
-              status: 'CANCELLED',
-              bookingStatus: 'CANCELLED',
+              status: resolvedStatus,
+              bookingStatus: resolvedStatus,
               ticketStatus: 'CANCELLED',
-              paymentStatus: 'SUCCEEDED',
-              refundStatus: 'COMPLETED',
-              cancellationReason: reason,
+              paymentStatus: resolvedPayment,
+              refundStatus: resolvedRefund,
+              cancellationReason: resolvedReason,
               cancelledAt: new Date().toISOString(),
             }
           : b
@@ -775,12 +773,12 @@ export default function App() {
       prev && (prev.id === bookingId || prev.bookingReference === bookingId || String(prev.bookingId) === String(bookingId))
         ? {
             ...prev,
-            status: 'CANCELLED',
-            bookingStatus: 'CANCELLED',
+            status: resolvedStatus,
+            bookingStatus: resolvedStatus,
             ticketStatus: 'CANCELLED',
-            paymentStatus: 'SUCCEEDED',
-            refundStatus: 'COMPLETED',
-            cancellationReason: reason,
+            paymentStatus: resolvedPayment,
+            refundStatus: resolvedRefund,
+            cancellationReason: resolvedReason,
             cancelledAt: new Date().toISOString(),
           }
         : prev
@@ -895,9 +893,8 @@ export default function App() {
     api.bookings
       .getMyBookings()
       .then((list) => {
-        if (Array.isArray(list) && list.length > 0) {
-          setBookings(list.map((b) => normalizeBooking(b)));
-        }
+        const items = Array.isArray(list) ? list : [];
+        setBookings(items.map((b) => normalizeBooking(b)));
       })
       .catch(() => {});
 
@@ -1777,6 +1774,11 @@ export default function App() {
           bookedSeatsMap={bookedSeatsMap}
           isPaused={isAuthOpen}
           onBackToShowtimes={() => setSeatLayoutContext(null)}
+          onRequireAuth={() => {
+            setAuthInitialTab('signin');
+            setIsAuthOpen(true);
+            showToast('Please sign in to hold seats and continue checkout', 'info');
+          }}
           onShowToast={showToast}
           onProceedToCheckout={handleProceedToCheckout}
         />

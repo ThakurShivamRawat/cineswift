@@ -1,0 +1,46 @@
+info:
+  name: 27 - Seats - Update Host Success (200)
+  type: http
+  seq: 27
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/seats/{{seat1Id}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "rowName": "B",
+        "seatPosition": 1,
+        "gridRow": 1,
+        "gridCol": 0
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("updates rowName and grid coordinates", function () {
+          const body = res.getBody();
+          expect(body.seatId).to.equal(Number(bru.getVar("seat1Id")));
+          expect(body.rowName).to.equal("B");
+          expect(body.gridRow).to.equal(1);
+          expect(body.gridCol).to.equal(0);
+        });

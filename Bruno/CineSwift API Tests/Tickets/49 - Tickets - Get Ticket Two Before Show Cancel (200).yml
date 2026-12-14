@@ -1,0 +1,33 @@
+info:
+  name: 49 - Tickets - Get Ticket Two Before Show Cancel (200)
+  type: http
+  seq: 49
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/tickets/booking/{{booking2Id}}"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 200 && body && body.ticketNumber) {
+          bru.setVar("ticket2Number", body.ticketNumber);
+        }
+    - type: tests
+      code: |
+        test("status code is 200 OK with ACTIVE ticket", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().status).to.equal("ACTIVE");
+        });

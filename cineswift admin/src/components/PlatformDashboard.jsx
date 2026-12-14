@@ -22,88 +22,46 @@ import {
   Filter
 } from 'lucide-react';
 
-const INITIAL_AUDIT_LOGS = [
-  {
-    id: 'AUD-98214',
-    event: 'User #1042 Suspended',
-    category: 'Security IAM',
-    severity: 'WARNING',
-    actor: 'admin@cineswift.com',
-    target: 'USR-1042 (Fraud Vector)',
-    timestamp: '2 mins ago',
-    latency: '34ms'
-  },
-  {
-    id: 'AUD-98213',
-    event: 'Refund Retry Failed',
-    category: 'Payment Settlement',
-    severity: 'ERROR',
-    actor: 'system:payment-reconciler',
-    target: 'TXN-998412-INR',
-    timestamp: '5 mins ago',
-    latency: '112ms'
-  },
-  {
-    id: 'AUD-98212',
-    event: 'Catalogue Sync: IMAX 3D Master Updated',
-    category: 'Movie Master',
-    severity: 'SUCCESS',
-    actor: 'ops@cineswift.internal',
-    target: 'MOV-8849 (Avatar 3)',
-    timestamp: '14 mins ago',
-    latency: '89ms'
-  },
-  {
-    id: 'AUD-98211',
-    event: 'Rate Limiter Triggered (IP: 198.51.100.44)',
-    category: 'API Gateway',
-    severity: 'WARNING',
-    actor: 'envoy-gateway-edge',
-    target: 'GET /api/v1/shows/available',
-    timestamp: '22 mins ago',
-    latency: '2ms'
-  },
-  {
-    id: 'AUD-98210',
-    event: 'Payment Gateway Failover -> Razorpay Direct',
-    category: 'Financial Bridge',
-    severity: 'WARNING',
-    actor: 'traffic-orchestrator',
-    target: 'CIRCUIT_BREAKER_PRIMARY',
-    timestamp: '38 mins ago',
-    latency: '18ms'
-  },
-  {
-    id: 'AUD-98209',
-    event: 'API Key Rotated: partner_bookmyshow_v2',
-    category: 'B2B Partner API',
-    severity: 'SUCCESS',
-    actor: 'admin@cineswift.com',
-    target: 'PARTNER-CLIENT-BMS',
-    timestamp: '1 hour ago',
-    latency: '45ms'
-  }
-];
-
 export const PlatformDashboard = ({ triggerToast }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastCheckTime, setLastCheckTime] = useState('Pending probe');
   const [latencyMs, setLatencyMs] = useState(12);
   const [healthStatus, setHealthStatus] = useState('UP');
-  const [healthDetails, setHealthDetails] = useState('API: UP | PostgreSQL: UP | Redis: UP');
+  const [healthDetails, setHealthDetails] = useState('API: UP | MongoDB: UP | Redis: UP');
+  const [metricSummary, setMetricSummary] = useState('Actuator Metrics Ready');
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterSeverity, setFilterSeverity] = useState('ALL');
+  const [filterStatus, setFilterStatus] = useState('ALL');
   const [userCount, setUserCount] = useState('—');
+  const [theatreCount, setTheatreCount] = useState('—');
   const [movieCount, setMovieCount] = useState('—');
+  const [bookingTotalCount, setBookingTotalCount] = useState(0);
+  const [paymentVolumeInr, setPaymentVolumeInr] = useState(0);
+  const [bookingsReport, setBookingsReport] = useState([]);
 
   const probeActuator = useCallback(async (silent = false) => {
     setIsRefreshing(true);
     const start = performance.now();
     try {
-      const [healthRes, usersRes, moviesRes] = await Promise.allSettled([
+      const [
+        healthRes,
+        metricsRes,
+        uptimeRes,
+        infoRes,
+        usersRes,
+        theatresRes,
+        moviesRes,
+        bookingsRes,
+        paymentsRes,
+      ] = await Promise.allSettled([
         systemApi.getHealth(),
+        systemApi.getMetrics(),
+        systemApi.getMetricDetail('process.uptime'),
+        systemApi.getInfo(),
         userApi.getUsers(),
+        systemApi.getTheatres(),
         movieApi.getMovies({ page: 0, size: 50 }),
+        systemApi.getAdminBookings({ page: 0, size: 20 }),
+        systemApi.getAdminPayments({ page: 0, size: 50 }),
       ]);
 
       const roundtrip = Math.round(performance.now() - start);
@@ -111,20 +69,53 @@ export const PlatformDashboard = ({ triggerToast }) => {
       setLastCheckTime(new Date().toLocaleTimeString());
 
       if (healthRes.status === 'fulfilled' && healthRes.value?.status === 'UP') {
+        const mongoStatus = healthRes.value?.components?.mongo?.status || 'UP';
+        const redisMode = healthRes.value?.components?.redis?.details?.mode || healthRes.value?.components?.redis?.status || 'UP';
         setHealthStatus('UP');
-        setHealthDetails('API: UP | PostgreSQL: UP | Redis: UP');
+        setHealthDetails(`API: UP | MongoDB: ${mongoStatus} | Redis: ${redisMode}`);
       } else {
         setHealthStatus('DEGRADED');
         setHealthDetails('API: REACHABLE | Probes evaluating');
       }
 
+      const metricNames = metricsRes.status === 'fulfilled' && Array.isArray(metricsRes.value?.names)
+        ? metricsRes.value.names
+        : [];
+      const uptimeVal = uptimeRes.status === 'fulfilled' && uptimeRes.value?.measurements?.[0]?.value !== undefined
+        ? `${Math.round(Number(uptimeRes.value.measurements[0].value))}s uptime`
+        : null;
+      const infoKeys = infoRes.status === 'fulfilled' && infoRes.value && typeof infoRes.value === 'object'
+        ? Object.keys(infoRes.value).length
+        : 0;
+      setMetricSummary(
+        `${metricNames.length} metrics${uptimeVal ? ` • ${uptimeVal}` : ''} • info keys: ${infoKeys}`
+      );
+
       if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value)) {
         setUserCount(usersRes.value.length);
+      }
+
+      if (theatresRes.status === 'fulfilled' && Array.isArray(theatresRes.value)) {
+        setTheatreCount(theatresRes.value.length);
       }
 
       if (moviesRes.status === 'fulfilled') {
         const raw = moviesRes.value?.content || (Array.isArray(moviesRes.value) ? moviesRes.value : []);
         setMovieCount(raw.length);
+      }
+
+      if (bookingsRes.status === 'fulfilled' && bookingsRes.value) {
+        const list = bookingsRes.value?.content || (Array.isArray(bookingsRes.value) ? bookingsRes.value : []);
+        setBookingsReport(list);
+        setBookingTotalCount(bookingsRes.value?.totalElements ?? list.length);
+      }
+
+      if (paymentsRes.status === 'fulfilled' && paymentsRes.value) {
+        const pList = paymentsRes.value?.content || (Array.isArray(paymentsRes.value) ? paymentsRes.value : []);
+        const succeededSum = pList
+          .filter((p) => p.status === 'SUCCEEDED')
+          .reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+        setPaymentVolumeInr(succeededSum);
       }
 
       if (!silent) {
@@ -161,12 +152,15 @@ export const PlatformDashboard = ({ triggerToast }) => {
     probeActuator(false);
   };
 
-  const filteredLogs = INITIAL_AUDIT_LOGS.filter(item => {
-    const matchesSearch = item.event.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          item.target.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          item.actor.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesSeverity = filterSeverity === 'ALL' || item.severity === filterSeverity;
-    return matchesSearch && matchesSeverity;
+  const filteredBookings = bookingsReport.filter((b) => {
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      String(b.bookingReference || '').toLowerCase().includes(q) ||
+      String(b.bookingId || '').includes(q) ||
+      String(b.userId || '').includes(q);
+    const matchesStatus = filterStatus === 'ALL' || b.bookingStatus === filterStatus;
+    return matchesSearch && matchesStatus;
   });
 
   return (
@@ -201,17 +195,17 @@ export const PlatformDashboard = ({ triggerToast }) => {
               </div>
             </div>
 
-            {/* Actuator Info / Version */}
+            {/* Actuator Metrics & Info */}
             <div className="pl-0 sm:pl-4 sm:border-l border-white/[0.08]">
               <div className="text-[10px] font-mono uppercase tracking-wider text-gray-400">
-                Release Spec (actuator/info)
+                Actuator Metrics &amp; Info (/actuator/metrics)
               </div>
               <div className="mt-0.5 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-md bg-purple-500/10 border border-purple-500/20 text-xs font-mono font-bold text-purple-300">
-                  CineSwift v1.0.0-SNAPSHOT
-                </span>
-                <span className="text-[11px] font-mono text-gray-500 hidden sm:inline">
-                  (JDK 21 LTS • Spring Boot 3.3)
+                <span
+                  id="actuator-metrics-summary"
+                  className="px-2.5 py-1 rounded-md bg-purple-500/10 border border-purple-500/20 text-xs font-mono font-bold text-purple-300"
+                >
+                  {metricSummary}
                 </span>
               </div>
             </div>
@@ -279,11 +273,11 @@ export const PlatformDashboard = ({ triggerToast }) => {
             </div>
           </div>
           <div className="mt-4">
-            <div className="text-2xl sm:text-3xl font-black tracking-tight text-white font-mono">
-              Live Venues
+            <div id="kpi-theatres-count" className="text-2xl sm:text-3xl font-black tracking-tight text-white font-mono">
+              {theatreCount}
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 text-xs text-purple-300 font-medium">
-              <span>Host-managed branches</span>
+              <span>Host-managed active venues</span>
             </div>
           </div>
         </div>
@@ -321,27 +315,27 @@ export const PlatformDashboard = ({ triggerToast }) => {
             </div>
           </div>
           <div className="mt-4">
-            <div className="text-2xl sm:text-3xl font-black tracking-tight text-white font-mono">
-              ₹1,42,95,800
+            <div id="kpi-payment-volume" className="text-2xl sm:text-3xl font-black tracking-tight text-white font-mono">
+              ₹{Number(paymentVolumeInr || 0).toLocaleString('en-IN')}
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
               <Zap className="w-3.5 h-3.5" />
-              <span>₹1.43 Cr settled today</span>
+              <span>{bookingTotalCount} platform bookings synced</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* RECENT SYSTEM ACTIVITY TABLE (Audit Log) */}
+      {/* ADMIN BOOKING REPORTS TABLE (GET /api/admin/bookings) */}
       <div className="rounded-2xl bg-[#090910]/90 border border-white/[0.08] overflow-hidden shadow-xl backdrop-blur-xl">
         <div className="p-5 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 className="text-base font-bold tracking-tight text-white flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-red-500" />
-              Recent System Activity
+              Admin Booking &amp; Settlement Reports
             </h3>
             <p className="text-xs text-gray-400 mt-0.5">
-              Immutable audit trail of administrator and automated microservice actions.
+              Live paginated platform booking ledger from GET /api/admin/bookings.
             </p>
           </div>
 
@@ -351,100 +345,103 @@ export const PlatformDashboard = ({ triggerToast }) => {
               <Search className="w-3.5 h-3.5 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search audit trail..."
+                placeholder="Search booking ref or ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 bg-[#050508] border border-white/[0.1] rounded-lg text-xs text-white placeholder-gray-600 focus:outline-none focus:border-purple-500/70 w-36 sm:w-48 font-mono"
+                className="pl-8 pr-3 py-1.5 bg-[#050508] border border-white/[0.1] rounded-lg text-xs text-white placeholder-gray-600 focus:outline-none focus:border-purple-500/70 w-44 sm:w-52 font-mono"
               />
             </div>
 
             <select
-              value={filterSeverity}
-              onChange={(e) => setFilterSeverity(e.target.value)}
-              aria-label="Filter Severity"
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              aria-label="Filter Booking Status"
               className="px-2.5 py-1.5 bg-[#050508] border border-white/[0.1] rounded-lg text-xs text-gray-300 focus:outline-none focus:border-purple-500/70 font-mono"
             >
-              <option value="ALL">All Severity</option>
-              <option value="SUCCESS">SUCCESS</option>
-              <option value="WARNING">WARNING</option>
-              <option value="ERROR">ERROR</option>
+              <option value="ALL">All Status</option>
+              <option value="CONFIRMED">CONFIRMED</option>
+              <option value="PENDING_PAYMENT">PENDING_PAYMENT</option>
+              <option value="CANCELLED">CANCELLED</option>
             </select>
           </div>
         </div>
 
-        {/* Audit Log Table */}
+        {/* Admin Bookings Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-white/[0.06] bg-white/[0.01] text-gray-400 font-mono text-[11px] uppercase tracking-wider">
-                <th className="py-3 px-4 font-semibold">Event / Operation</th>
-                <th className="py-3 px-4 font-semibold">Severity</th>
-                <th className="py-3 px-4 font-semibold">Target Resource</th>
-                <th className="py-3 px-4 font-semibold">Principal Actor</th>
-                <th className="py-3 px-4 font-semibold">Latency</th>
-                <th className="py-3 px-4 font-semibold text-right">Timestamp</th>
+                <th className="py-3 px-4 font-semibold">Booking Reference</th>
+                <th className="py-3 px-4 font-semibold">Booking Status</th>
+                <th className="py-3 px-4 font-semibold">Seats</th>
+                <th className="py-3 px-4 font-semibold">Payment / Refund</th>
+                <th className="py-3 px-4 font-semibold">Total Amount</th>
+                <th className="py-3 px-4 font-semibold text-right">Created At</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.04]">
-              {filteredLogs.length === 0 ? (
+              {filteredBookings.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="py-8 text-center text-gray-500 font-mono">
-                    No matching audit events found.
+                    No matching bookings found.
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((log) => {
+                filteredBookings.map((b) => {
                   let badgeColor = 'bg-gray-500/10 text-gray-400 border-gray-500/20';
                   let statusIcon = null;
 
-                  if (log.severity === 'SUCCESS') {
+                  if (b.bookingStatus === 'CONFIRMED') {
                     badgeColor = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
                     statusIcon = <CheckCircle2 className="w-3 h-3 text-emerald-400" />;
-                  } else if (log.severity === 'WARNING') {
+                  } else if (b.bookingStatus === 'PENDING_PAYMENT') {
                     badgeColor = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
                     statusIcon = <AlertTriangle className="w-3 h-3 text-amber-400" />;
-                  } else if (log.severity === 'ERROR') {
+                  } else if (b.bookingStatus === 'CANCELLED') {
                     badgeColor = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
                     statusIcon = <XCircle className="w-3 h-3 text-rose-400" />;
                   }
 
+                  const seatList = Array.isArray(b.seats)
+                    ? b.seats.map((s) => s.seatLabel || `Seat ${s.seatId}`).join(', ')
+                    : '—';
+
                   return (
-                    <tr 
-                      key={log.id} 
+                    <tr
+                      key={b.bookingId}
+                      data-booking-ref={b.bookingReference}
                       className="hover:bg-white/[0.02] transition-colors group"
                     >
                       <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-white tracking-wide">
-                            {log.event}
-                          </span>
+                        <div className="font-semibold text-white font-mono">
+                          {b.bookingReference}
                         </div>
                         <span className="text-[10px] font-mono text-gray-500">
-                          {log.id} • {log.category}
+                          BKG-{b.bookingId} • USR-{b.userId} • Show #{b.showId}
                         </span>
                       </td>
 
                       <td className="py-3.5 px-4">
                         <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${badgeColor}`}>
                           {statusIcon}
-                          {log.severity}
+                          {b.bookingStatus}
                         </span>
                       </td>
 
                       <td className="py-3.5 px-4 font-mono text-gray-300">
-                        {log.target}
+                        {seatList}
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono text-gray-400">
-                        {log.actor}
+                      <td className="py-3.5 px-4 font-mono text-gray-300">
+                        {b.paymentStatus || 'NONE'} / {b.refundStatus || 'NONE'}
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono text-gray-500">
-                        {log.latency}
+                      <td className="py-3.5 px-4 font-mono font-semibold text-white">
+                        ₹{Number(b.totalAmount || 0).toFixed(2)}
                       </td>
 
                       <td className="py-3.5 px-4 text-right font-mono text-gray-400">
-                        {log.timestamp}
+                        {b.bookingTime ? new Date(b.bookingTime).toLocaleString() : '—'}
                       </td>
                     </tr>
                   );

@@ -1,0 +1,42 @@
+info:
+  name: 15 - Releases - Create Inactive Language Conflict (409)
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/movies/{{movieId}}/releases"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "languageId": {{inactiveLangId}},
+        "certificateId": {{activeCertId}},
+        "movieDuration": 130,
+        "releaseDate": "2026-07-01"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("returns CONFLICT code", function () {
+          expect(res.getBody().code).to.equal("CONFLICT");
+        });

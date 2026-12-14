@@ -1,0 +1,43 @@
+info:
+  name: 48 - Setup - Create Auditorium
+  type: http
+  seq: 48
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres/{{movTheatreId}}/auditoriums"
+  auth:
+    type: bearer
+    token: "{{hostAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "auditoriumName": "Screen M1",
+        "rows": 4,
+        "columns": 4
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.auditoriumId !== undefined) {
+          bru.setVar("movAudId", body.auditoriumId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

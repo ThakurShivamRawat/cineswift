@@ -1,0 +1,35 @@
+info:
+  name: 20 - Reactivate User - Admin Success (200)
+  type: http
+  seq: 20
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/users/{{nonAdminUserId}}/reactivate"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("sets accountStatus back to ACTIVE", function () {
+          const body = res.getBody();
+          expect(body.userId).to.equal(bru.getVar("nonAdminUserId"));
+          expect(body.accountStatus).to.equal("ACTIVE");
+        });
+
+docs: |
+  Reactivates the suspended user as ADMIN and increments authVersion.

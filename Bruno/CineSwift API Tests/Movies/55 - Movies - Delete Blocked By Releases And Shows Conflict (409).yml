@@ -1,0 +1,26 @@
+info:
+  name: 55 - Movies - Delete Blocked By Releases And Shows Conflict (409)
+  type: http
+  seq: 55
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/movies/{{movie2Id}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict when movie has releases/shows", function () {
+          expect(res.getStatus()).to.equal(409);
+        });

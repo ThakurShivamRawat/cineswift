@@ -1,0 +1,33 @@
+info:
+  name: 05 - List Users - Forbidden Non-Admin (403)
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/users"
+  auth:
+    type: bearer
+    token: "{{nonAdminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+        });
+
+        test("returns ACCESS_DENIED error payload", function () {
+          expect(res.getBody().code).to.equal("ACCESS_DENIED");
+        });
+
+docs: |
+  Expects 403 Forbidden when a non-ADMIN user calls GET /api/users.

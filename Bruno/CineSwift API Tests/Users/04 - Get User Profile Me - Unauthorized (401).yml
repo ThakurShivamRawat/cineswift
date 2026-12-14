@@ -1,0 +1,32 @@
+info:
+  name: 04 - Get User Profile Me - Unauthorized (401)
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/users/me"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("returns AUTH_UNAUTHORIZED error payload", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("object");
+          expect(body.code).to.equal("AUTH_UNAUTHORIZED");
+        });
+
+docs: |
+  Expects 401 Unauthorized when calling GET /api/users/me without a Bearer token.

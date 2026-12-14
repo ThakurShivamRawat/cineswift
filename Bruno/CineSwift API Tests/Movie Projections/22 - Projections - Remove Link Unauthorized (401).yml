@@ -1,0 +1,27 @@
+info:
+  name: 22 - Projections - Remove Link Unauthorized (401)
+  type: http
+  seq: 22
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/movies/{{movieId}}/projections/{{activeProjId}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("returns AUTH_UNAUTHORIZED code", function () {
+          expect(res.getBody().code).to.equal("AUTH_UNAUTHORIZED");
+        });

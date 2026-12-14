@@ -1,0 +1,26 @@
+info:
+  name: 46 - Tickets - Download PDF Cancelled Ticket Conflict (409)
+  type: http
+  seq: 46
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/tickets/booking/{{booking1Id}}/download"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict for cancelled ticket PDF", function () {
+          expect(res.getStatus()).to.equal(409);
+        });

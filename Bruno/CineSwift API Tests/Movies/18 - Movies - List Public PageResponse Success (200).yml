@@ -1,0 +1,34 @@
+info:
+  name: 18 - Movies - List Public PageResponse Success (200)
+  type: http
+  seq: 18
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/movies?search={{movieSearchTerm}}&genreId={{activeGenreId}}&page=0&size=10&sortBy=movieTitle&sortDir=asc"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns PageResponse containing the created movie", function () {
+          const body = res.getBody();
+          expect(body.page).to.equal(0);
+          expect(body.size).to.equal(10);
+          expect(body.totalElements).to.be.at.least(1);
+          expect(body.totalPages).to.be.at.least(1);
+          expect(body.content).to.be.an("array");
+          const match = body.content.find((m) => m.movieId === Number(bru.getVar("movieId")));
+          expect(match).to.be.an("object");
+        });

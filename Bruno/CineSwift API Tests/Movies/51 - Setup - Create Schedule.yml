@@ -1,0 +1,44 @@
+info:
+  name: 51 - Setup - Create Schedule
+  type: http
+  seq: 51
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/schedules"
+  auth:
+    type: bearer
+    token: "{{hostAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "theatreId": {{movTheatreId}},
+        "fromDate": "{{movSchedFrom}}",
+        "toDate": "{{movSchedTo}}",
+        "bookingStartDate": "{{movBookingStart}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.scheduleId !== undefined) {
+          bru.setVar("movScheduleId", body.scheduleId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

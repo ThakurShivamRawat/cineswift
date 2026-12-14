@@ -1,0 +1,42 @@
+info:
+  name: 26 - Seats - Update Duplicate Conflict (409)
+  type: http
+  seq: 26
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/seats/{{seat1Id}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "rowName": "A",
+        "seatPosition": 2,
+        "gridRow": 1,
+        "gridCol": 0
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("error code is CONFLICT", function () {
+          expect(res.getBody().code).to.equal("CONFLICT");
+        });

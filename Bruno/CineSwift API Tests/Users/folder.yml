@@ -1,0 +1,11 @@
+info:
+  name: Users
+  type: folder
+  seq: 2
+
+docs: |
+  Signed-in user profile, one-time phone registration, and account self-disable
+  endpoints (/api/users/me*).
+
+  Run this folder sequentially in Bruno Runner to execute a self-contained flow
+  using ephemeral runtime test credentials.

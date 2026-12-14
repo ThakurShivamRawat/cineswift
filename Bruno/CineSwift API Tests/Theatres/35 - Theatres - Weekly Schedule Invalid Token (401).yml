@@ -1,0 +1,26 @@
+info:
+  name: 35 - Theatres - Weekly Schedule Invalid Token (401)
+  type: http
+  seq: 35
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}/schedule"
+  auth:
+    type: bearer
+    token: "invalid.jwt.token"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized for invalid bearer token", function () {
+          expect(res.getStatus()).to.equal(401);
+        });

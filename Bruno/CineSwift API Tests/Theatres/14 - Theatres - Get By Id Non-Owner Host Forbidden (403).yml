@@ -1,0 +1,30 @@
+info:
+  name: 14 - Theatres - Get By Id Non-Owner Host Forbidden (403)
+  type: http
+  seq: 14
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}"
+  auth:
+    type: bearer
+    token: "{{host2AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+        });
+
+        test("error code is ACCESS_DENIED", function () {
+          expect(res.getBody().code).to.equal("ACCESS_DENIED");
+        });

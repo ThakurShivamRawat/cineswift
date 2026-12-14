@@ -1,0 +1,55 @@
+info:
+  name: 14 - Auditoriums - Create Host Success (201)
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}/auditoriums"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "auditoriumName": "  {{aud1Name}}  ",
+        "rows": 10,
+        "columns": 15
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.auditoriumId !== undefined) {
+          bru.setVar("aud1Id", body.auditoriumId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns active AuditoriumResponse", function () {
+          const body = res.getBody();
+          expect(body.auditoriumId).to.be.a("number");
+          expect(body.theatreId).to.equal(Number(bru.getVar("theatreId")));
+          expect(body.auditoriumName).to.equal(bru.getVar("aud1Name"));
+          expect(body.auditoriumStatus).to.equal("ACTIVE");
+          expect(body.rows).to.equal(10);
+          expect(body.columns).to.equal(15);
+          expect(body.createdAt).to.be.a("string").and.not.be.empty;
+          expect(body.updatedAt).to.be.a("string").and.not.be.empty;
+        });

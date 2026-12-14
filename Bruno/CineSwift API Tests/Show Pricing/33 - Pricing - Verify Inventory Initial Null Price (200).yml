@@ -1,0 +1,25 @@
+info:
+  name: 33 - Pricing - Verify Inventory Initial Null Price (200)
+  type: http
+  seq: 33
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/shows/{{showId}}/inventory"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK and section prices start null", function () {
+          expect(res.getStatus()).to.equal(200);
+          const sections = res.getBody().sections;
+          expect(sections.every((s) => s.price === null)).to.be.true;
+        });

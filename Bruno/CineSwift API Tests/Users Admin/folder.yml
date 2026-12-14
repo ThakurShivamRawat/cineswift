@@ -1,0 +1,12 @@
+info:
+  name: Users Admin
+  type: folder
+  seq: 3
+
+docs: |
+  Admin user directory and user details endpoints:
+  - GET /api/users (full array or paged/filtered PageResponse)
+  - GET /api/users/:userId
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

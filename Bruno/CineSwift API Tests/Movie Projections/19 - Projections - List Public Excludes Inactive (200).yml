@@ -1,0 +1,27 @@
+info:
+  name: 19 - Projections - List Public Excludes Inactive (200)
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/movies/{{movieId}}/projections"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("excludes INACTIVE projections for non-admin", function () {
+          expect(res.getBody()).to.be.an("array").with.lengthOf(0);
+        });

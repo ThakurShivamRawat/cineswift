@@ -1,0 +1,36 @@
+info:
+  name: 41 - Shows - Layout Freeze Guard Create Section Blocked (409)
+  type: http
+  seq: 41
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auditoriums/{{audId1}}/sections"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sectionName": "BALCONY"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 409 Conflict when modifying layout with scheduled shows", function () {
+          expect(res.getStatus()).to.equal(409);
+          expect(res.getBody().code).to.equal("CONFLICT");
+        });

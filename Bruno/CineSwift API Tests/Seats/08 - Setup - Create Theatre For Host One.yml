@@ -1,0 +1,52 @@
+info:
+  name: 08 - Setup - Create Theatre For Host One
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "theatreName": "{{seatTheatreName}}",
+        "theatreLatitude": 19.076,
+        "theatreLongitude": 72.8777,
+        "state": "Maharashtra",
+        "addressLine": "400 Cuffe Parade",
+        "locality": "Colaba",
+        "pincode": "400005",
+        "city": "Mumbai"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        bru.setVar("seatTheatreName", "BrunoSeatPlex_" + suffix);
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.theatreId !== undefined) {
+          bru.setVar("theatreId", body.theatreId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

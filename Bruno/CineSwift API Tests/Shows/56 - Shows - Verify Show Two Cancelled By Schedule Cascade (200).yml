@@ -1,0 +1,30 @@
+info:
+  name: 56 - Shows - Verify Show Two Cancelled By Schedule Cascade (200)
+  type: http
+  seq: 56
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/shows/{{show2Id}}"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK and show2 was cancelled with reason", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.showId).to.equal(Number(bru.getVar("show2Id")));
+          expect(body.showStatus).to.equal("CANCELLED");
+          expect(body.cancellationReason).to.equal("Theatre electrical upgrade");
+        });

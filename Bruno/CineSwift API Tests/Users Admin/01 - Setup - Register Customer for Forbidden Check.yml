@@ -1,0 +1,56 @@
+info:
+  name: 01 - Setup - Register Customer for Forbidden Check
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/users/register/customer"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Bruno NonAdmin Customer",
+        "dob": "1996-02-14",
+        "email": "{{nonAdminEmail}}",
+        "password": "{{nonAdminPassword}}",
+        "phoneNumber": null
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+        bru.setVar("nonAdminEmail", "bruno_nonadmin_" + suffix + "@example.com");
+        bru.setVar("nonAdminPassword", "NonAdm!" + Math.random().toString(36).slice(2, 10) + "9A");
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.userId !== undefined) {
+          bru.setVar("nonAdminUserId", body.userId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("creates non-admin CUSTOMER", function () {
+          const body = res.getBody();
+          expect(body.userId).to.be.a("number");
+          expect(body.role).to.equal("CUSTOMER");
+        });
+
+docs: |
+  Registers a temporary CUSTOMER account to verify 403 ACCESS_DENIED and admin lookup.

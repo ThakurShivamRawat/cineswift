@@ -1,0 +1,28 @@
+info:
+  name: 44 - Shows - Get Inventory Reflects Inactive Seat (200)
+  type: http
+  seq: 44
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/shows/{{show1Id}}/inventory"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK and seat 2 inventory is INACTIVE", function () {
+          expect(res.getStatus()).to.equal(200);
+          const seats = res.getBody().sections[0].seats;
+          const s1 = seats.find((s) => s.seatId === Number(bru.getVar("seatId1")));
+          const s2 = seats.find((s) => s.seatId === Number(bru.getVar("seatId2")));
+          expect(s1.status).to.equal("AVAILABLE");
+          expect(s2.status).to.equal("INACTIVE");
+        });

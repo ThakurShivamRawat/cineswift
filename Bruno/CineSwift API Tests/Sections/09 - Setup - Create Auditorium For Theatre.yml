@@ -1,0 +1,47 @@
+info:
+  name: 09 - Setup - Create Auditorium For Theatre
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/theatres/{{theatreId}}/auditoriums"
+  auth:
+    type: bearer
+    token: "{{host1AccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "auditoriumName": "Section Screen 1",
+        "rows": 12,
+        "columns": 16
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.auditoriumId !== undefined) {
+          bru.setVar("audId", body.auditoriumId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("stores audId", function () {
+          expect(res.getBody().auditoriumId).to.be.a("number");
+        });

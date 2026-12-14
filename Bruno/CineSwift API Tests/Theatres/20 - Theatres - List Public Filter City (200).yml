@@ -1,0 +1,33 @@
+info:
+  name: 20 - Theatres - List Public Filter City (200)
+  type: http
+  seq: 20
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/theatres?city={{theatreCity}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns TheatrePublicResponse array filtered by city", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("array").with.lengthOf(1);
+          expect(body[0].theatreId).to.equal(Number(bru.getVar("theatreId")));
+          expect(body[0].theatreStatus).to.equal("ACTIVE");
+          expect(body[0]).to.not.have.property("ownerUserId");
+          expect(body[0]).to.not.have.property("createdAt");
+          expect(body[0]).to.not.have.property("updatedAt");
+        });

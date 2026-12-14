@@ -554,6 +554,13 @@ export default function ScreensModule({
       return;
     }
 
+    if (isBackendAudi) {
+      await loadAuditoriums();
+      setShowAddSectionModal(false);
+      showToast(`Added section "${cleanName}" (Rows ${getRowLetter(startR)}–${getRowLetter(endR)})`, 'success');
+      return;
+    }
+
     const newSec = {
       sectionId: backendSecId || `sec-${activeScreen.id}-${Date.now().toString(36)}`,
       auditoriumId: activeScreen.auditoriumId,
@@ -637,7 +644,16 @@ export default function ScreensModule({
   };
 
   // Delete Section
-  const handleDeleteSection = (sectionId) => {
+  const handleDeleteSection = async (sectionId) => {
+    try {
+      if (sectionId && !isNaN(Number(sectionId))) {
+        await theatreHierarchyApi.deleteSection(Number(sectionId));
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to delete section', 'error');
+      return;
+    }
+
     const remainingSections = formData.sections.filter((s) => String(s.sectionId) !== String(sectionId));
     const updatedSeats = generateGridSeats(
       formData.rows,
@@ -735,8 +751,9 @@ export default function ScreensModule({
       if (targetScreen.auditoriumId && !isNaN(Number(targetScreen.auditoriumId))) {
         await theatreHierarchyApi.deleteAuditorium(targetScreen.auditoriumId);
       }
-    } catch {
-      // Ignore if non-admin or proceed with frontend removal
+    } catch (err) {
+      showToast(err.message || 'Failed to delete auditorium', 'error');
+      return;
     }
 
     const remaining = screens.filter((s) => s.id !== activeScreenId);

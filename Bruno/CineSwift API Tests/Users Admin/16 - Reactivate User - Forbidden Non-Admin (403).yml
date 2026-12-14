@@ -1,0 +1,33 @@
+info:
+  name: 16 - Reactivate User - Forbidden Non-Admin (403)
+  type: http
+  seq: 16
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/users/{{nonAdminUserId}}/reactivate"
+  auth:
+    type: bearer
+    token: "{{nonAdminAccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 403 Forbidden", function () {
+          expect(res.getStatus()).to.equal(403);
+        });
+
+        test("returns ACCESS_DENIED error payload", function () {
+          expect(res.getBody().code).to.equal("ACCESS_DENIED");
+        });
+
+docs: |
+  Expects 403 Forbidden when an active non-ADMIN user calls PUT /api/users/:userId/reactivate.

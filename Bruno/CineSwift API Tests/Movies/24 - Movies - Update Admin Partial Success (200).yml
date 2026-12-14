@@ -1,0 +1,44 @@
+info:
+  name: 24 - Movies - Update Admin Partial Success (200)
+  type: http
+  seq: 24
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/movies/{{movieId}}"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "movieTitle": "  {{movieUpdatedTitle}}  ",
+        "movieDescription": "Updated adventure summary"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("updates title/description while preserving existing genres", function () {
+          const body = res.getBody();
+          expect(body.movieTitle).to.equal(bru.getVar("movieUpdatedTitle"));
+          expect(body.movieDescription).to.equal("Updated adventure summary");
+          expect(body.genres).to.be.an("array").with.lengthOf(1);
+          expect(body.genres[0].genreId).to.equal(Number(bru.getVar("activeGenreId")));
+        });

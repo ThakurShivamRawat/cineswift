@@ -1,0 +1,53 @@
+info:
+  name: 12 - Posters - Upload JPEG Admin Success (201)
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/movies/{{movieId}}/posters"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value:
+          - "Movie Posters/fixtures/valid-poster.jpg"
+        contentType: image/jpeg
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.posterId !== undefined) {
+          bru.setVar("posterId", body.posterId);
+          bru.setVar("uploadedPosterUrl", body.posterUrl);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("returns AdminMoviePosterResponse without leaking Cloudinary internal IDs", function () {
+          const body = res.getBody();
+          expect(body.posterId).to.be.a("number");
+          expect(body.posterUrl).to.include("res.cloudinary.com");
+          expect(body.format).to.equal("JPEG");
+          expect(body.width).to.equal(400);
+          expect(body.height).to.equal(600);
+          expect(body.storageProvider).to.equal("CLOUDINARY");
+          expect(body.cloudinaryPublicId).to.be.undefined;
+          expect(body.cloudinaryAssetId).to.be.undefined;
+        });

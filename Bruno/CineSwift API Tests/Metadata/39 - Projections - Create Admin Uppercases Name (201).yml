@@ -1,0 +1,59 @@
+info:
+  name: 39 - Projections - Create Admin Uppercases Name (201)
+  type: http
+  seq: 39
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/projections"
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "projectionName": "  {{projRawName}}  "
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const raw = "bruno_proj_" + suffix;
+        bru.setVar("projRawName", raw);
+        bru.setVar("projExpectedUpper", raw.toUpperCase());
+        const rawUpdated = "bruno_proj_upd_" + suffix;
+        bru.setVar("projUpdatedRaw", rawUpdated);
+        bru.setVar("projUpdatedUpper", rawUpdated.toUpperCase());
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.projectionId !== undefined) {
+          bru.setVar("projectionId", body.projectionId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("uppercases projectionName and includes timestamps", function () {
+          const body = res.getBody();
+          expect(body.projectionId).to.be.a("number");
+          expect(body.projectionName).to.equal(bru.getVar("projExpectedUpper"));
+          expect(body.projectionStatus).to.equal("ACTIVE");
+          expect(body.createdAt).to.be.a("string").and.not.be.empty;
+          expect(body.updatedAt).to.be.a("string").and.not.be.empty;
+        });

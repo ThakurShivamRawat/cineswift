@@ -1,0 +1,15 @@
+info:
+  name: Show Pricing
+  type: folder
+  seq: 15
+
+docs: |
+  Phase 4 Show Pricing & Inventory Price Integration Slice:
+  - GET /api/shows/:showId/pricing
+  - PUT /api/shows/:showId/pricing
+  - PATCH /api/shows/:showId/pricing
+  - GET /api/shows/:showId/inventory (section price populated after configuration)
+  - Cross-module purge on auditorium move & show deletion
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

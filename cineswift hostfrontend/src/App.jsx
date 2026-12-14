@@ -10,7 +10,7 @@ import Toast from './components/Toast';
 import OnboardVenueModal from './components/OnboardVenueModal';
 import TheatreModal from './components/TheatreModal';
 import HostProfileModal from './components/HostProfileModal';
-import { theatreHierarchyApi, clearHostSession, onUnauthorized } from './services/api';
+import { hostAuthApi, theatreHierarchyApi, clearHostSession, onUnauthorized } from './services/api';
 
 // Authoritative storage schema version for CineSwift Theater Host Portal
 export const SCHEMA_VERSION = 'v4.0';
@@ -136,8 +136,10 @@ export default function App() {
   };
 
   const handleSignOut = () => {
-    localStorage.removeItem('cineswift_host_session');
+    clearHostSession();
     setCurrentHost(null);
+    setVenues([]);
+    setSelectedVenueId(null);
     setActiveTab('overview');
     showToast('Signed out of CineSwift Host Console', 'info');
   };
@@ -208,35 +210,52 @@ export default function App() {
   };
 
   // Host Profile: Update Phone Number
-  const handleUpdatePhoneNumber = (newPhone) => {
+  const handleUpdatePhoneNumber = async (newPhone) => {
     if (!currentHost) return;
+    const hasExistingPhone = Boolean(currentHost.phoneNumber && String(currentHost.phoneNumber).trim());
+    const updatedUser = hasExistingPhone
+      ? await hostAuthApi.updateProfile({ phoneNumber: newPhone })
+      : await hostAuthApi.updatePhoneNumber(newPhone);
     const updatedHost = {
       ...currentHost,
-      phoneNumber: newPhone,
+      ...(updatedUser || {}),
+      phoneNumber: updatedUser?.phoneNumber ?? newPhone,
+      accessToken: currentHost.accessToken,
     };
     setCurrentHost(updatedHost);
     try {
       localStorage.setItem('cineswift_host_session', JSON.stringify(updatedHost));
     } catch {}
+    return updatedHost;
   };
 
   // Host Profile: Change Password
-  const handleChangePassword = (curPass, newPass) => {
+  const handleChangePassword = async (curPass, newPass) => {
     if (!currentHost) return false;
-    localStorage.removeItem('cineswift_host_session');
+    await hostAuthApi.changePassword({ currentPassword: curPass, newPassword: newPass });
+    clearHostSession();
     setCurrentHost(null);
+    setVenues([]);
+    setSelectedVenueId(null);
     setIsProfileModalOpen(false);
     showToast('Password updated successfully. Session revoked. Please sign in with your new password.', 'success');
     return true;
   };
 
   // Host Profile: Self-Deactivate Account
-  const handleDeactivateAccount = () => {
+  const handleDeactivateAccount = async () => {
     if (!currentHost) return;
-    localStorage.removeItem('cineswift_host_session');
-    setCurrentHost(null);
-    setIsProfileModalOpen(false);
-    showToast('Host account has been deactivated (DISABLED).', 'info');
+    try {
+      await hostAuthApi.deactivateAccount();
+      clearHostSession();
+      setCurrentHost(null);
+      setVenues([]);
+      setSelectedVenueId(null);
+      setIsProfileModalOpen(false);
+      showToast('Host account has been deactivated (DISABLED).', 'info');
+    } catch (err) {
+      showToast(err.message || 'Failed to deactivate host account', 'error');
+    }
   };
 
   const handleNavigateToScreens = (screenId) => {

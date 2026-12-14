@@ -1,0 +1,44 @@
+info:
+  name: 32 - Update User - Not Found (404)
+  type: http
+  seq: 32
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/users/999999999"
+  headers:
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{adminAccessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Missing User",
+        "dob": "1992-05-10",
+        "email": "missing_user_check@example.com"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 404 Not Found", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("returns RESOURCE_NOT_FOUND error payload", function () {
+          expect(res.getBody().code).to.equal("RESOURCE_NOT_FOUND");
+        });
+
+docs: |
+  Expects 404 Not Found when updating a non-existent userId.

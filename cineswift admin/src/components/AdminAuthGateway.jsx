@@ -15,8 +15,8 @@ import {
 import { authApi, setAdminSession, setToken } from '../services/api';
 
 export const AdminAuthGateway = ({ onLoginSuccess, triggerToast }) => {
-  const [email, setEmail] = useState('admin@cineswift.com');
-  const [password, setPassword] = useState('AdminSecret123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -257,8 +257,8 @@ export const AdminAuthGateway = ({ onLoginSuccess, triggerToast }) => {
               </div>
 
               <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.05] text-[11px] text-gray-400 font-mono flex items-center justify-between">
-                <span className="text-gray-500">Pre-seeded Default:</span>
-                <span className="text-purple-300 font-medium">admin@cineswift.com / AdminSecret123!</span>
+                <span className="text-gray-500">IAM Verification:</span>
+                <span className="text-purple-300 font-medium">Root Administrator Role Required</span>
               </div>
 
               <button

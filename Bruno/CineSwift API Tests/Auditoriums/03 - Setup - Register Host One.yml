@@ -1,0 +1,47 @@
+info:
+  name: 03 - Setup - Register Host One
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/users/register/host"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Bruno Aud Host One",
+        "dob": "1991-06-20",
+        "email": "{{host1Email}}",
+        "password": "{{host1Password}}",
+        "phoneNumber": null
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |
+        const suffix = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+        bru.setVar("host1Email", "bruno_aud_host1_" + suffix + "@example.com");
+        bru.setVar("host1Password", "AudHost1!" + Math.random().toString(36).slice(2, 10) + "9A");
+    - type: after-response
+      code: |
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body && body.userId !== undefined) {
+          bru.setVar("host1UserId", body.userId);
+        }
+    - type: tests
+      code: |
+        test("status code is 201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

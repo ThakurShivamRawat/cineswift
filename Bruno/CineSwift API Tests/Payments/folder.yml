@@ -1,0 +1,15 @@
+info:
+  name: Payments
+  type: folder
+  seq: 18
+
+docs: |
+  Phase 5 Payment & Refund Slice (/api/payments & /api/admin/payments):
+  - POST /api/payments (CUSTOMER only, Idempotency-Key header/body, active-attempt guard)
+  - GET /api/payments/:paymentId & GET /api/payments/booking/:bookingId
+  - POST /api/payments/:paymentId/simulate (MockPaymentGateway outcomes & booking settlement)
+  - Cancellation refund completion & Booking paymentStatus/refundStatus aggregation
+  - GET /api/admin/payments & POST /api/admin/payments/:paymentId/refund/retry guards
+
+  Supply `adminEmail` and `adminPassword` at runtime via Bruno environment or
+  CLI `--env-var` flags when running this folder; no credentials are stored here.

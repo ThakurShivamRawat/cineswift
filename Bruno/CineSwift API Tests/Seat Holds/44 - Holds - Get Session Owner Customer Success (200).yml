@@ -1,0 +1,33 @@
+info:
+  name: 44 - Holds - Get Session Owner Customer Success (200)
+  type: http
+  seq: 44
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/shows/{{showId}}/holds/{{holdId}}"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 200 OK with HoldDetailsResponse string prices and epoch expiresAt", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.holdId).to.equal(bru.getVar("holdId"));
+          expect(body.status).to.equal("HELD");
+          expect(body.totalAmount).to.equal("570.50");
+          expect(body.expiresAt).to.be.a("number");
+          expect(body.quotes[0].price).to.equal("350.00");
+          expect(body.quotes[1].price).to.equal("220.50");
+        });

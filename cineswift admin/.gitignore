@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Playwright output
+test-results/
+playwright-report/
+playwright/.cache/
+
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

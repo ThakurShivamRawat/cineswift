@@ -1,0 +1,30 @@
+info:
+  name: 31 - Certificates - Public List Invalid Bearer (401)
+  type: http
+  seq: 31
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/certificates"
+  auth:
+    type: bearer
+    token: invalid.jwt.token
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("status code is 401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("returns AUTH_UNAUTHORIZED code", function () {
+          expect(res.getBody().code).to.equal("AUTH_UNAUTHORIZED");
+        });

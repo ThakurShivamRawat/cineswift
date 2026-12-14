@@ -1,0 +1,30 @@
+info:
+  name: 51 - Payments - Verify Payment Retains Applied Flag And COMPLETED Refund (200)
+  type: http
+  seq: 51
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/payments/{{payment2Id}}"
+  auth:
+    type: bearer
+    token: "{{cust1AccessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("payment retains appliedToBooking true and refundStatus COMPLETED", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.status).to.equal("SUCCEEDED");
+          expect(body.appliedToBooking).to.equal(true);
+          expect(body.refundStatus).to.equal("COMPLETED");
+        });
